@@ -26,9 +26,12 @@
 #     Apply the ssh IdentityFile live-patch to the nova-compute pods and verify
 #     `remote_filesystem_transport = rsync` BEFORE any eviction runs, or the
 #     drain wedges and cascades across lucy -> makise -> quinn.
-#   * `preventDeletion: false` — the operator AUTO-evicts on any
-#     `novaComputeConfig` change (does not merely flag the node). Combined with
-#     `maxUnavailable: 1` this rolls one node at a time automatically.
+#   * `preventDeletion: true` — on a `novaComputeConfig` change the operator
+#     only FLAGS each NovaComputeNode `RequiresRecreation` (intended steady
+#     state); a human recreates nodes one at a time (AGENTS.md "Nova /
+#     compute"). With `false` it auto-deletes a node, whose eviction can never
+#     finish when the other hosts' VM budgets are full (NoValidHost): makise sat
+#     deleting + disabled from 2026-11-08 to 2026-12-05, overloading lucy.
 #
 # NOTES
 # -----
@@ -54,5 +57,5 @@ spec:
   maxUnavailable: 1
   # ACTIVE instances are cold migrated (not live migrated) when an eviction runs.
   disruptiveMaintenance: true
-  # Auto-evict on config change (do not merely flag the node).
-  preventDeletion: false
+  # Only flag nodes on config change; recreate them by hand (see above).
+  preventDeletion: true

@@ -42,7 +42,7 @@ spec:
       kind: ConfigMap
 ---
 # Workload resources (Gateway, GatewayParameters, Certificate, HTTPRoute,
-# HTTPListenerPolicy) live in a SEPARATE ClusterProfile that dependsOn the ones
+# ListenerPolicy) live in a SEPARATE ClusterProfile that dependsOn the ones
 # below. This orders them after the Flux Kustomizations that install the Gateway
 # API + kgateway CRDs — deploying the Gateway/GatewayParameters CRs before their
 # CRDs exist fails with `no matches for kind "GatewayParameters"`. With
@@ -125,7 +125,7 @@ data:
       patches:
         # Strip the openstack-specific objects from the base kustomization —
         # workload clusters get their own Gateway, GatewayParameters, HTTPRoute
-        # and HTTPListenerPolicy from the templated ConfigMap pushed by
+        # and ListenerPolicy from the templated ConfigMap pushed by
         # gateway-api-resources (hostname *.<cluster>.rpcu.lan, vault-issuer,
         # no Cilium lbipam annotation). If Flux applies them too, the two
         # fight and every GatewayParameters flip rolls all envoy pods. Each
@@ -160,14 +160,14 @@ data:
         - patch: |
             $patch: delete
             apiVersion: gateway.kgateway.dev/v1alpha1
-            kind: HTTPListenerPolicy
+            kind: ListenerPolicy
             metadata:
               name: upgrades
           target:
-            kind: HTTPListenerPolicy
+            kind: ListenerPolicy
             name: upgrades
 ---
-# Gateway + Certificate + HTTPListenerPolicy for the workload cluster. The
+# Gateway + Certificate + ListenerPolicy for the workload cluster. The
 # Gateway hostname is templated with the cluster name (*.cluster.rpcu.lan).
 # Sveltos resolves {{ .Cluster.metadata.name }} before pushing to the workload
 # cluster. A manually-created Certificate (wildcard-tls) is signed by the
@@ -325,9 +325,9 @@ data:
         group: cert-manager.io
       dnsNames:
         - "*.{{ .Cluster.metadata.name }}.rpcu.lan"
-  httplistenerpolicy.yaml: |
+  listenerpolicy.yaml: |
     apiVersion: gateway.kgateway.dev/v1alpha1
-    kind: HTTPListenerPolicy
+    kind: ListenerPolicy
     metadata:
       name: upgrades
       namespace: kgateway-system
@@ -339,27 +339,29 @@ data:
         - group: gateway.networking.k8s.io
           kind: Gateway
           name: https
-      idleTimeout: "3600s"
-      upgradeConfig:
-        enabledUpgrades:
-          - "websocket"
-      accessLog:
-        - fileSink:
-            path: /dev/stdout
-            jsonFormat:
-              start_time: "%START_TIME%"
-              method: "%REQ(X-ENVOY-ORIGINAL-METHOD?:METHOD)%"
-              path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
-              protocol: "%PROTOCOL%"
-              response_code: "%RESPONSE_CODE%"
-              response_flags: "%RESPONSE_FLAGS%"
-              bytes_received: "%BYTES_RECEIVED%"
-              bytes_sent: "%BYTES_SENT%"
-              total_duration: "%DURATION%"
-              resp_backend_service_time: "%RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)%"
-              req_x_forwarded_for: "%REQ(X-FORWARDED-FOR)%"
-              user_agent: "%REQ(USER-AGENT)%"
-              request_id: "%REQ(X-REQUEST-ID)%"
-              authority: "%REQ(:AUTHORITY)%"
-              backendHost: "%UPSTREAM_HOST%"
-              backendCluster: "%UPSTREAM_CLUSTER%"
+      default:
+        httpSettings:
+          idleTimeout: "3600s"
+          upgradeConfig:
+            enabledUpgrades:
+              - "websocket"
+          accessLog:
+            - fileSink:
+                path: /dev/stdout
+                jsonFormat:
+                  start_time: "%START_TIME%"
+                  method: "%REQ(X-ENVOY-ORIGINAL-METHOD?:METHOD)%"
+                  path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                  protocol: "%PROTOCOL%"
+                  response_code: "%RESPONSE_CODE%"
+                  response_flags: "%RESPONSE_FLAGS%"
+                  bytes_received: "%BYTES_RECEIVED%"
+                  bytes_sent: "%BYTES_SENT%"
+                  total_duration: "%DURATION%"
+                  resp_backend_service_time: "%RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)%"
+                  req_x_forwarded_for: "%REQ(X-FORWARDED-FOR)%"
+                  user_agent: "%REQ(USER-AGENT)%"
+                  request_id: "%REQ(X-REQUEST-ID)%"
+                  authority: "%REQ(:AUTHORITY)%"
+                  backendHost: "%UPSTREAM_HOST%"
+                  backendCluster: "%UPSTREAM_CLUSTER%"

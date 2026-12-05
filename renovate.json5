@@ -242,6 +242,14 @@
       matchPackageNames: ["cilium", "cilium/cilium"],
     },
 
+    // kgateway: the CRD chart and the controller chart must move together —
+    // one without the other runs a controller against mismatched CRDs (2.5
+    // dropped HTTPListenerPolicy; the controller watches what its CRDs serve).
+    {
+      groupName: "kgateway",
+      matchPackageNames: ["kgateway", "kgateway-crds"],
+    },
+
     // flux-operator: HelmRelease + Sveltos inline chart — keep in sync.
     {
       groupName: "flux-operator",

@@ -17,7 +17,7 @@ spec:
   topology:
     classRef:
       name: openstack-default
-    version: v1.36.1
+    version: v1.37.2
     controlPlane:
       replicas: 1
       # Force the KCP to replace its machine: the topology controller patched
@@ -52,7 +52,7 @@ spec:
       - name: managedSubnetCIDR
         value: 192.168.1.0/24
       - name: imageName
-        value: hephaestus-kaas-26.05-v1.36.1
+        value: hephaestus-kaas-2-26.05-v1.37.2
       # 16 GB: on `large` (8 GB) the apiserver (~5 GB with the crossplane
       # CRDs) OOM-thrashed the VM during a worker rollout (2026-09-28).
       - name: controlPlaneFlavor

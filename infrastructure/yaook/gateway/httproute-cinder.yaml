@@ -15,6 +15,13 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      # kgateway's default route timeout is 15s. Volume attach/detach and
+      # server actions can take longer under load; a 504 after Nova already
+      # recorded the attachment left stale block_device_mapping rows that
+      # blocked every later attach of the volume (2026-12-05).
+      timeouts:
+        request: 120s
+        backendRequest: 120s
       backendRefs:
         - name: cinder-api
           port: 8777

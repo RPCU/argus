@@ -43,7 +43,7 @@ spec:
       - name: externalNetworkId
         value: 1cfd69da-057c-4748-a0d4-de5b0ca77db2
       - name: imageName
-        value: hephaestus-kaas-2-26.05-v1.36.1
+        value: hephaestus-kaas-2-26.05-v1.37.2
       - name: oidc
         value:
           clientID: "377050089077613929"
@@ -61,7 +61,7 @@ spec:
         value: https
       - name: externalKubeconfigSecretName
         value: production-kubeconfig
-    version: v1.36.1
+    version: v1.37.2
     workers:
       machineDeployments:
         - class: default-worker

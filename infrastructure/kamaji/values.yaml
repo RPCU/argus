@@ -1,6 +1,6 @@
 # Kamaji chart values.
 #
-# ⚠️ The kamaji chart has NO top-level `etcd:`, `datastore:` or `gatewayAPI:`
+# ⚠️ The kamaji chart has NO top-level `etcd:` or `datastore:`
 # keys — everything etcd/datastore related lives under the `kamaji-etcd:`
 # SUBCHART (see `condition: kamaji-etcd.deploy` in the chart's Chart.yaml).
 # Helm silently ignores unknown top-level keys, so this file used to carry
@@ -8,12 +8,19 @@
 #   etcd.deploy                     -> kamaji-etcd.deploy
 #   etcd.persistence.storageClassName -> kamaji-etcd.persistentVolumeClaim.storageClassName
 #   datastore.{enabled,name}        -> kamaji-etcd.datastore.{enabled,name}
-#   gatewayAPI.enabled              -> does not exist in this chart at all
 # Always check `helm show values kamaji/kamaji` before adding a key here.
 image:
   # renovate: datasource=docker depName=docker.io/clastix/kamaji
-  tag: 26.10.2-edge
+  tag: 26.11.6-edge
 replicaCount: 1
+# Gateway API support (TCP spec.controlPlane.gateway -> TLSRoute on a Gateway).
+# Since 26.10.4-edge it is behind --enable-gateway-api, off by default: without
+# it the webhook rejects every update to a TCP that has a gateway section (the
+# platform and test TCPs on production's Kamaji) and those routes stop being
+# reconciled. The Gateway API CRDs must exist before Kamaji starts (they do on
+# mgmt and production; Sveltos gateway-api profile).
+gatewayAPI:
+  enabled: true
 resources:
   requests:
     # Kamaji CONTROLLER manager (not etcd). replicaCount: 1 (single reconciler).

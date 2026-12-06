@@ -12,6 +12,9 @@
 #     yields "cannot patch resource events".
 #   - namespaces list/watch + customresourcedefinitions get/list/watch: controller
 #     bootstrap (waits for the OpenStackCluster CRD and caches namespaces)
+#   - clusters (cluster.x-k8s.io) get/list/watch: upstream (config/rbac/role.yaml,
+#     since cda848a) watches the owning CAPI Cluster; without it the cache never
+#     syncs and the manager exits (CrashLoopBackOff, 2026-12-06)
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -44,6 +47,14 @@ rules:
       - list
       - watch
       - delete
+  - apiGroups:
+      - cluster.x-k8s.io
+    resources:
+      - clusters
+    verbs:
+      - get
+      - list
+      - watch
   - apiGroups:
       - infrastructure.cluster.x-k8s.io
     resources:

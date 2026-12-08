@@ -11,7 +11,7 @@
 # Always check `helm show values kamaji/kamaji` before adding a key here.
 image:
   # renovate: datasource=docker depName=docker.io/clastix/kamaji
-  tag: 26.11.6-edge
+  tag: 26.12.2-edge
 replicaCount: 1
 # Gateway API support (TCP spec.controlPlane.gateway -> TLSRoute on a Gateway).
 # Since 26.10.4-edge it is behind --enable-gateway-api, off by default: without

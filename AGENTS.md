@@ -808,7 +808,7 @@ cluster-api-templates`, which now runs `wait: true` — templates are statusless
     resources for the PowerDNS server pod or the Galera ssl-terminator.
   * `barbican.yaml`, `ca-cert.yaml`.
   * `disruptionbudget.yaml` — `YaookDisruptionBudget nova-compute` (match-all,
-    `maxUnavailable: 1`, `disruptiveMaintenance: true`, `preventDeletion: false`).
+    `maxUnavailable: 1`, `disruptiveMaintenance: true`, `preventDeletion: true`).
     Any `novaComputeConfig` edit triggers a rolling eviction (§8). One budget per
     node max.
   * `nova-compute-ssh-fix.yaml` — tactical CronJob (every 5min) appending
@@ -1202,6 +1202,43 @@ skipped). NovaComputeNodes are L2-aware, so deleting a node's NeutronOVNAgent
 raises `maintenance.yaook.cloud/maintenance-required-l2-agent` and evicts
 that node's VMs too. Treat `novaComputeConfig`, `compute.resources` and
 `setup.ovn.controller.*` as VM-evicting changes.
+
+**In-place per-node refresh WITHOUT evicting VMs** (used for the 3.10.0 images
+on 2026-12-20; ~2.5-3.5 min VM network loss per node, VMs never restarted).
+Why it works: a NeutronOVNAgent the operator wants to replace sits in deletion
+(finalizer) waiting for the node annotation
+`l2-lock.maintenance.yaook.cloud/NovaComputeNode` to go away; with
+`preventDeletion` that never happens (stand-off = what protects the VMs). The
+nova-compute sts depends on that lock, so the operator only recreates it once the
+new OVN agent is ready. One node at a time, fewest VMs first; lucy LAST: 0. Pre-pull the new ovs/ovn/neutron/nova-compute images on the node (a throwaway
+pod with `nodeName` + one initContainer per image) — keeps the outage short.
+Snapshot `ovs-vsctl show` + Interface external_ids from the node's ovsdb pod.
+
+1. If the node is keepalived MASTER (lucy, prio 100): `systemctl stop keepalived`
+   there first so both VIPs (172.16.0.254 VM gateway, public VIP) fail over to
+   makise instead of vanishing with br-ex.
+2. `kubectl patch novacomputenode <n> --type=merge` `spec.imageRef.nova-compute`
+   → new tag (operator only FLAGS the sts — TemplatedRecreatingStatefulSet never
+   updates in place).
+3. `kubectl delete sts nova-compute-<x>` (the node's) — qemu lives in
+   `machine.slice`, VMs keep running.
+4. `kubectl annotate node <n> l2-lock.maintenance.yaook.cloud/NovaComputeNode-`
+   → OVN eviction job moves router gateway LRPs off the node (network only),
+   the agent CR finishes deleting, a new one comes up with the new images.
+   **ovsdb-server wipes `/run/openvswitch/conf.db` on every start** → all VM
+   tap ports vanish here (VM network down) …
+5. … until the lock is re-added and the new nova-compute starts: `init_host` →
+   `plug_vifs` re-adds every tap (`--may-exist`). Done when the ovsdb pod shows
+   all VM taps with `external_ids:ovn-installed="true"`.
+6. On the host (`kubectl debug node/<n> --profile=sysadmin`, chroot /host,
+   PATH=/run/current-system/sw/bin): `systemctl restart keepalived` (or `start`
+   on lucy). br-ex IP comes back by itself (networkd `[Match] Name=br-ex`),
+   dnsmasq uses `bind-dynamic`.
+   Aftermath: guest K8s nodes go NotReady ~2 min (< 300s, no pod eviction);
+   refreshing lucy (mgmt CP VM) takes mgmt + the Kamaji production API down ~4 min
+   → controllers lose leader election and CrashLoop a few minutes; mgmt Flux needs
+   a `flux reconcile ks` for stale webhook dry-run errors. NovaComputeNodes stay
+   flagged `RequiresRecreation` afterwards — expected and harmless.
 
 ### yaook BestEffort starvation (recurring)
 

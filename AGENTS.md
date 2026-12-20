@@ -775,11 +775,9 @@ cluster-api-templates`, which now runs `wait: true` — templates are statusless
   (openstackclusters get/list/watch/patch/update; secrets get/delete; events
   create; namespaces + CRDs read).
 - **yaook-operator/** (v3.10.0, ns yaook) — CRDs + per-service operators (infra,
-  keystone, keystone-resources, glance, nova, nova-compute, neutron, neutron-ovn,
-  horizon, octavia, designate, cds, barbican v2.2.0). **cinder-operator is NOT
-  here**: it is an orphan, hand-installed Helm release `cinder-operator` 1.2.0
-  (not in git/Flux) that doesn't know release 2026.1, so CinderDeployment sits
-  `InvalidConfiguration` and Cinder still runs 2025.1. Operator upgrades are
+  keystone, keystone-resources, glance, cinder, nova, nova-compute, neutron, neutron-ovn,
+  horizon, octavia, designate, cds, barbican v2.2.0). cinder-operator joined Flux on 2026-12-20 (it was an orphan hand-installed Helm
+  release 1.2.0 that never knew 2026.1, so Cinder sat on 2025.1). Operator upgrades are
   control-plane only for the hypervisors: per-node pods (nova-compute, OVN
   agents) use `TemplatedRecreatingStatefulSet` → any template/image change only
   flags `RequiresRecreation` and, with `preventDeletion: true`, the nodes are

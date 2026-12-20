@@ -140,4 +140,7 @@ spec:
           memory: 144Mi
         limits:
           memory: 512Mi
-  targetRelease: "2026.1"
+  # Cinder upgrades ONE release at a time (yaook UpgradeStrategy.SINGLE_RELEASE).
+  # It was stuck on 2025.1 behind an orphan cinder-operator 1.2.0; step to
+  # 2025.2 first, then 2026.1 once installedRelease=2025.2.
+  targetRelease: "2025.2"

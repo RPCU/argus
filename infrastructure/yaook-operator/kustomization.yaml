@@ -7,6 +7,7 @@ resources:
   - helmrelease-keystone-operator.yaml
   - helmrelease-keystone-resources-operator.yaml
   - helmrelease-glance-operator.yaml
+  - helmrelease-cinder-operator.yaml
   - helmrelease-nova-operator.yaml
   - helmrelease-nova-compute-operator.yaml
   - helmrelease-neutron-operator.yaml

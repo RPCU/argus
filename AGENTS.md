@@ -785,7 +785,7 @@ cluster-api-templates`, which now runs `wait: true` — templates are statusless
   flags `RequiresRecreation` and, with `preventDeletion: true`, the nodes are
   never evicted — they keep their old pods until refreshed by hand (§8). Every
   MariaDB restarts on each upgrade (≈5-10 min API outage; 3.7.0's preStop hook
-  hung up to 570s — fixed in 3.8.0). + SecretStores/ExternalSecrets
+  hung up to 570s — fixed in 3.8.0). 3.8.0 made `OctaviaDeployment.spec.logging` required: `octavia.yaml` sets `logging: {}` (no-op without `networking.logSubnetCIDR`). + SecretStores/ExternalSecrets
   (crossplane creds, rook-ceph cinder/glance) + `gateway/` HTTPRoutes +
   BackendTLSPolicies (TLS re-encrypt to backends w/ RPCU bundle CA).
 - **yaook/** — service Deployment CRs (`yaook.cloud/v1`), dependsOn yaook-operator

@@ -55,6 +55,9 @@ spec:
           memory: 128Mi
         limits:
           memory: 256Mi
+  # Required by the yaook >= 3.8.0 CRD (Amphora log receiver). It only deploys
+  # anything when `networking.logSubnetCIDR` is set — we don't, so this is a no-op.
+  logging: {}
   networking:
     # CIDR of the Neutron network to be used to connect Octavia management
     # services and the Amphora VMs. Will be exposed via OVS internal ports

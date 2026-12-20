@@ -1201,6 +1201,20 @@ raises `maintenance.yaook.cloud/maintenance-required-l2-agent` and evicts
 that node's VMs too. Treat `novaComputeConfig`, `compute.resources` and
 `setup.ovn.controller.*` as VM-evicting changes.
 
+**OVN router gateways: never pin a router to a chassis.** Until 2026-12-20 the
+mgmt, production and ext routers carried a hand-set `options:chassis=makise` on
+their NB Logical_Router → OVN treats them as single-chassis L3 gateway routers
+(no failover; makise down = those networks offline) and ignores Neutron's
+gateway-chassis priorities (northd logs "Bad configuration: distributed gateway
+port configured … on L3 gateway router"). Removed; all 5 routers are now normal
+HA chassisredirect ports. Layout: lucy = mgmt, platform; makise = production,
+ext; quinn = test. Neutron never rebalances (`leastloaded` only at creation) and
+each OVN eviction job pushes the evicted node to the lowest priority, so after
+per-node refreshes re-check with `ovn-sbctl find Port_Binding
+type=chassisredirect` (SB leader) and fix with one transaction per router on the
+NB leader: `ovn-nbctl lrp-set-gateway-chassis lrp-<id> <node> 3 -- … 2 -- … 1`
+(switch-over loses ≤0.4s).
+
 **In-place per-node refresh WITHOUT evicting VMs** (used for the 3.10.0 images
 on 2026-12-20; ~2.5-3.5 min VM network loss per node, VMs never restarted).
 Why it works: a NeutronOVNAgent the operator wants to replace sits in deletion

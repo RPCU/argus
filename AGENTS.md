@@ -777,7 +777,7 @@ cluster-api-templates`, which now runs `wait: true` — templates are statusless
 - **yaook-operator/** (v3.10.0, ns yaook) — CRDs + per-service operators (infra,
   keystone, keystone-resources, glance, cinder, nova, nova-compute, neutron, neutron-ovn,
   horizon, octavia, designate, cds, barbican v2.2.0). cinder-operator joined Flux on 2026-12-20 (it was an orphan hand-installed Helm
-  release 1.2.0 that never knew 2026.1, so Cinder sat on 2025.1). Operator upgrades are
+  release 1.2.0 that never knew 2026.1, so Cinder sat on 2025.1; stepped 2025.1 → 2025.2 → 2026.1 the same day — yaook OpenStack releases are SINGLE_RELEASE steps). Operator upgrades are
   control-plane only for the hypervisors: per-node pods (nova-compute, OVN
   agents) use `TemplatedRecreatingStatefulSet` → any template/image change only
   flags `RequiresRecreation` and, with `preventDeletion: true`, the nodes are

@@ -1,0 +1,76 @@
+# Vault OIDC login through Zitadel (UI "OIDC" method + `vault login -method=oidc`).
+# Client: Zitadel Oidc `vault` (clusters/mgmt/crossplane/zitadel/oidc-vault.yaml);
+# its client_id is not secret and the provider only takes it as a plain string,
+# so it is copied here from vault-oidc-conn (attribute.client_id). The secret is
+# read from that connection secret.
+#
+# Access: members holding the Zitadel role `rpcu-admin` (groups claim, set by the
+# shared groupsClaim action) get the `oidc-admin` policy. Everyone else is
+# refused at login (bound_claims). Root token and AppRoles are unaffected.
+# Rollback: delete these objects (the auth mount goes with the AuthBackend).
+apiVersion: jwt.vault.upbound.io/v1alpha1
+kind: AuthBackend
+metadata:
+  name: oidc
+spec:
+  forProvider:
+    path: oidc
+    type: oidc
+    description: Zitadel SSO (rpcu-admin)
+    oidcDiscoveryUrl: https://rpcu-gabeck.eu1.zitadel.cloud
+    oidcClientId: "405103611606083868"
+    oidcClientSecretSecretRef:
+      name: vault-oidc-conn
+      namespace: vault
+      key: attribute.client_secret
+    defaultRole: rpcu-admin
+    tune:
+      - listingVisibility: unauth # show the OIDC method on the UI login page
+        defaultLeaseTtl: 8h
+        maxLeaseTtl: 12h
+        tokenType: default-service
+  providerConfigRef:
+    name: default
+---
+apiVersion: vault.vault.upbound.io/v1alpha1
+kind: Policy
+metadata:
+  name: oidc-admin
+spec:
+  forProvider:
+    name: oidc-admin
+    policy: |
+      # Full administration for RPCU admins logging in with Zitadel.
+      path "*" {
+        capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"]
+      }
+  providerConfigRef:
+    name: default
+---
+apiVersion: jwt.vault.upbound.io/v1alpha1
+kind: AuthBackendRole
+metadata:
+  name: oidc-rpcu-admin
+spec:
+  forProvider:
+    backendRef:
+      name: oidc
+    roleName: rpcu-admin
+    roleType: oidc
+    userClaim: email
+    groupsClaim: groups
+    boundClaims:
+      groups: rpcu-admin
+    oidcScopes:
+      - openid
+      - profile
+      - email
+    allowedRedirectUris:
+      - https://vault.mgmt.rpcu.lan/ui/vault/auth/oidc/oidc/callback
+      - http://localhost:8250/oidc/callback
+    tokenPolicies:
+      - oidc-admin
+    tokenTtl: 28800 # 8h
+    tokenMaxTtl: 43200 # 12h
+  providerConfigRef:
+    name: default

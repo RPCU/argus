@@ -6,3 +6,4 @@ resources:
   - pki-int.yaml
   - chihiro-push.yaml
   - openchoreo-secrets.yaml
+  - oidc.yaml

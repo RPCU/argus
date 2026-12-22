@@ -1,0 +1,42 @@
+# Vault OIDC login (UI + `vault login -method=oidc`) on the shared Zitadel
+# instance, managed by the mgmt cluster's Crossplane. The client secret lands in
+# the vault-oidc-conn connection secret (ns vault, key attribute.client_secret),
+# read by the Vault jwt AuthBackend `oidc` (clusters/mgmt/crossplane/vault/oidc.yaml).
+# Role assertion on: the groupsClaim action puts the user's role keys
+# (e.g. rpcu-admin) in the `groups` claim, which the Vault role binds on.
+#
+# orgId / projectId are referenced by literal external ID:
+#   org rpcu               = 369994019545117645
+#   project administration = 370001231734928333
+apiVersion: application.zitadel.didactiklabs.io/v1alpha1
+kind: Oidc
+metadata:
+  name: vault
+spec:
+  forProvider:
+    accessTokenRoleAssertion: true
+    accessTokenType: OIDC_TOKEN_TYPE_BEARER
+    additionalOrigins: []
+    appType: OIDC_APP_TYPE_WEB
+    authMethodType: OIDC_AUTH_METHOD_TYPE_BASIC
+    clockSkew: 0s
+    devMode: true # allows the CLI callback on http://localhost:8250
+    grantTypes:
+      - OIDC_GRANT_TYPE_AUTHORIZATION_CODE
+    idTokenRoleAssertion: true
+    idTokenUserinfoAssertion: true
+    name: vault
+    orgId: "369994019545117645"
+    postLogoutRedirectUris:
+      - https://vault.mgmt.rpcu.lan/ui/
+    projectId: "370001231734928333"
+    redirectUris:
+      - https://vault.mgmt.rpcu.lan/ui/vault/auth/oidc/oidc/callback
+      - http://localhost:8250/oidc/callback
+    responseTypes:
+      - OIDC_RESPONSE_TYPE_CODE
+    skipNativeAppSuccessPage: false
+    version: OIDC_VERSION_1_0
+  writeConnectionSecretToRef:
+    name: vault-oidc-conn
+    namespace: vault

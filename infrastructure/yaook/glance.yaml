@@ -47,7 +47,7 @@ spec:
     replicas: 1
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
   api:
-    replicas: 2
+    replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2
     ingress:
       createIngress: false
       fqdn: "glance.rpcu.vpn"

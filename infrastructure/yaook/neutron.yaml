@@ -8,7 +8,7 @@ spec:
       createIngress: false
       fqdn: "neutron.rpcu.vpn"
       port: 443
-    replicas: 2
+    replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2
     # yaook >= 3.9.0 runs the Neutron API under uwsgi; for 2025.2/2026.1 the
     # uwsgi process count MUST equal neutronConfig.DEFAULT.api_workers
     # (LP#2155306 — the operator does not enforce it). Keep both at 4; the

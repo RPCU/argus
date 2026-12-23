@@ -1,0 +1,85 @@
+# Daily kamaji-etcd snapshot — the LAST resort, not the resilience plan.
+# Resilience = 3 members on 3 nodes with data on Cinder/Ceph (a lost node or
+# hypervisor costs availability, never data). What redundancy cannot undo is a
+# logical mistake replicated to every member (bad delete, corruption, a broken
+# upgrade): for that, keep a week of daily snapshots. ~300MB each.
+# On CephFS (NFS, storage class ceph-cephfs) — separate from the RBD volumes,
+# same Ceph cluster. Restore: `etcdutl snapshot restore` into fresh data dirs
+# (runbook: AGENTS.md §8 Kamaji).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kamaji-etcd-snapshots
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-cephfs
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kamaji-etcd-snapshot
+spec:
+  schedule: "17 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            ballast.tightlinesoftware.com/mode: measure
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: snapshot
+              # Static busybox for the shell; etcdctl comes from the etcd image
+              # (image volume, verified on mgmt 2026-12-23). Keep on the
+              # chart's etcd tag.
+              image: docker.io/library/busybox:1.37.0-musl
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 512Mi }
+              volumeMounts:
+                - { name: etcd-bin, mountPath: /etcd, readOnly: true }
+                - { name: client-certs, mountPath: /client, readOnly: true }
+                - { name: snapshots, mountPath: /snapshots }
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  DOMAIN=$(awk '/^search/ { for (i = 2; i <= NF; i++) if ($i ~ /^svc\./) { sub(/^svc\./, "", $i); print $i; exit } }' /etc/resolv.conf)
+                  out="/snapshots/kamaji-etcd-$(date -u +%Y%m%dT%H%M%SZ).db"
+                  for n in 0 1 2; do
+                    if /etcd/usr/local/bin/etcdctl \
+                        --endpoints="https://kamaji-etcd-$n.kamaji-etcd.kamaji-system.svc.$DOMAIN:2379" \
+                        --cacert=/client/ca.crt --cert=/client/tls.crt --key=/client/tls.key \
+                        --dial-timeout=10s --command-timeout=600s snapshot save "$out.part"; then
+                      mv "$out.part" "$out"
+                      echo "saved $out from member $n ($(wc -c < "$out") bytes)"
+                      # keep the newest 7
+                      ls -1t /snapshots/kamaji-etcd-*.db | tail -n +8 | xargs -r rm -f
+                      exit 0
+                    fi
+                    rm -f "$out.part"
+                  done
+                  echo "no member could be snapshotted" >&2
+                  exit 1
+          volumes:
+            - name: etcd-bin
+              image:
+                reference: "quay.io/coreos/etcd:v3.6.12"
+                pullPolicy: IfNotPresent
+            - name: client-certs
+              secret:
+                secretName: kamaji-etcd-client-certs
+            - name: snapshots
+              persistentVolumeClaim:
+                claimName: kamaji-etcd-snapshots

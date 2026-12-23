@@ -45,14 +45,19 @@ kamaji-etcd:
   datastore:
     enabled: true
     name: default
-  # persistentVolumeClaim.storageClassName is DELIBERATELY left unset.
-  # A StatefulSet's volumeClaimTemplates are IMMUTABLE, and the live
-  # kamaji-etcd StatefulSets on BOTH mgmt and production were created without
-  # it (they inherit the cluster-default SC, csi-cinder-sc-delete). Setting it
-  # now would make every Helm upgrade fail with "updates to statefulset spec
-  # for fields other than 'replicas', ... are forbidden" — and mgmt's etcd
-  # holds every tenant control plane's data, including production's own.
-  # Only set it when bootstrapping a cluster whose default SC is not Cinder.
+  # Node-local volumes (2026-12-23, see AGENTS.md §8 "kamaji-etcd on local
+  # disk"): etcd's own 3-way raft already replicates the data, so Cinder/Ceph
+  # only multiplied every fsync onto the flush-bound OSD NVMe (~50% of all
+  # Ceph writes came from the 6 kamaji-etcd members, WAL fsync 19-25ms).
+  # Requires the etcd-rejoin post-render (helmrelease.yaml) + the local-PV
+  # janitor (etcd-local-pv-janitor.yaml).
+  # volumeClaimTemplates are IMMUTABLE: this change needs the StatefulSet
+  # orphan-deleted before Helm upgrades (`kubectl -n kamaji-system delete sts
+  # kamaji-etcd --cascade=orphan` with the HelmRelease suspended), then each
+  # member migrated one at a time — runbook in AGENTS.md §8. The pods keep
+  # running throughout.
+  persistentVolumeClaim:
+    storageClassName: local-path
   resources:
     requests:
       # Measured (Mimir, 3d): peak ~132m across mgmt+production members,
@@ -105,6 +110,14 @@ kamaji-etcd:
   # still allowing 3 members on 2 nodes. nodeTaintsPolicy: Honor keeps the
   # tainted mgmt control-plane node out of the domain count — otherwise it is
   # an empty domain and the 3rd member could never be scheduled.
+  # mgmt: the kubeadm control-plane VM is the 3rd failure domain, so each
+  # member gets its own node (with local volumes, a node holding 2 members
+  # takes 2 of 3 members' DATA with it). No effect on production (no tainted
+  # nodes; Kamaji control plane).
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname

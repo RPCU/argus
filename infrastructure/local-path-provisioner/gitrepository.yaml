@@ -1,0 +1,13 @@
+# The chart is only published inside the upstream git repo (no Helm repo).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: local-path-provisioner
+spec:
+  interval: 1h
+  url: https://github.com/rancher/local-path-provisioner
+  ref:
+    tag: v0.0.39
+  ignore: |
+    /*
+    !/deploy/chart/

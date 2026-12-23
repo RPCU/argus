@@ -5,10 +5,15 @@ resources:
   - helmrelease-crds.yaml
   - helmrelease.yaml
   - etcd-pdb.yaml
+  - etcd-rejoin-rbac.yaml
+  - etcd-local-pv-janitor.yaml
   - rbac-gateway-routes.yaml
 configMapGenerator:
   - name: kamaji-values
     files:
       - values.yaml
+  - name: kamaji-etcd-rejoin
+    files:
+      - etcd-rejoin.sh
 generatorOptions:
   disableNameSuffixHash: true

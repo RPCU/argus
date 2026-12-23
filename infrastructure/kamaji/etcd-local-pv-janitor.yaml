@@ -1,0 +1,134 @@
+# Unsticks kamaji-etcd members whose node-local volume (local-path) sits on a
+# node that is gone or being drained (CAPI roll, MHC remediation, scale-down).
+# Such a pod stays Pending forever (its PV is pinned to that node) and, with
+# the etcd PDB (maxUnavailable 1), also blocks the drain of any node holding a
+# second member.
+#
+# For a Pending kamaji-etcd-N whose PV's node is deleted OR unschedulable, AND
+# only while every OTHER member answers healthy (deleting the volume of a
+# member the cluster still needs would turn a slow drain into data loss):
+# delete PVC data-kamaji-etcd-N and the pod. The StatefulSet re-creates both on
+# a schedulable node, and the etcd-rejoin init container (etcd-rejoin.sh)
+# replaces the member, which then resyncs from the leader.
+#
+# Acts on ONE member per run, every 2 min, so two members never rebuild at once.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 110
+      template:
+        metadata:
+          labels:
+            ballast.tightlinesoftware.com/mode: measure
+        spec:
+          serviceAccountName: kamaji-etcd-local-pv-janitor
+          restartPolicy: Never
+          containers:
+            - name: janitor
+              image: docker.io/alpine/k8s:1.36.1
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              volumeMounts:
+                - { name: etcd-bin, mountPath: /etcd, readOnly: true }
+                - { name: client-certs, mountPath: /client, readOnly: true }
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  NS=kamaji-system
+                  DOMAIN=$(awk '/^search/ { for (i = 2; i <= NF; i++) if ($i ~ /^svc\./) { sub(/^svc\./, "", $i); print $i; exit } }' /etc/resolv.conf)
+                  healthy() {
+                    /etcd/usr/local/bin/etcdctl --endpoints="https://$1.kamaji-etcd.$NS.svc.$DOMAIN:2379" \
+                      --cacert=/client/ca.crt --cert=/client/tls.crt --key=/client/tls.key \
+                      --dial-timeout=5s --command-timeout=10s endpoint health >/dev/null 2>&1
+                  }
+                  for pod in $(kubectl -n $NS get pods -l app.kubernetes.io/name=kamaji-etcd \
+                      --field-selector=status.phase=Pending -o jsonpath='{.items[*].metadata.name}'); do
+                    pvc="data-$pod"
+                    pv=$(kubectl -n $NS get pvc "$pvc" -o jsonpath='{.spec.volumeName}' 2>/dev/null || true)
+                    [ -n "$pv" ] || continue
+                    sc=$(kubectl get pv "$pv" -o jsonpath='{.spec.storageClassName}')
+                    [ "$sc" = local-path ] || continue
+                    node=$(kubectl get pv "$pv" -o jsonpath='{.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]}')
+                    if kubectl get node "$node" >/dev/null 2>&1; then
+                      [ "$(kubectl get node "$node" -o jsonpath='{.spec.unschedulable}')" = true ] || continue
+                      why="node $node is cordoned"
+                    else
+                      why="node $node is gone"
+                    fi
+                    for other in kamaji-etcd-0 kamaji-etcd-1 kamaji-etcd-2; do
+                      [ "$other" = "$pod" ] && continue
+                      healthy "$other" || { echo "$pod: $why, but $other is unhealthy: not touching it"; exit 0; }
+                    done
+                    echo "$pod: $why and the other members are healthy: re-creating its volume"
+                    kubectl -n $NS delete pvc "$pvc" --wait=false
+                    kubectl -n $NS delete pod "$pod" --wait=false
+                    exit 0
+                  done
+          volumes:
+            - name: etcd-bin
+              image:
+                reference: "quay.io/coreos/etcd:v3.6.12"
+                pullPolicy: IfNotPresent
+            - name: client-certs
+              secret:
+                secretName: kamaji-etcd-client-certs
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kamaji-etcd-local-pv-janitor
+subjects:
+  - kind: ServiceAccount
+    name: kamaji-etcd-local-pv-janitor
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "persistentvolumes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kamaji-etcd-local-pv-janitor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kamaji-etcd-local-pv-janitor
+subjects:
+  - kind: ServiceAccount
+    name: kamaji-etcd-local-pv-janitor
+    namespace: kamaji-system

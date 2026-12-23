@@ -1,0 +1,28 @@
+# ServiceAccount for the kamaji-etcd pods (set by the HelmRelease post-render):
+# the etcd-rejoin init container lists the member PVCs to tell a brand-new
+# cluster from one that lost quorum (etcd-rejoin.sh).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kamaji-etcd-rejoin
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kamaji-etcd-rejoin
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kamaji-etcd-rejoin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kamaji-etcd-rejoin
+subjects:
+  - kind: ServiceAccount
+    name: kamaji-etcd-rejoin

@@ -54,3 +54,84 @@ spec:
               - op: add
                 path: /spec/template/metadata/labels/ballast.tightlinesoftware.com~1mode
                 value: measure
+          # kamaji-etcd on node-local volumes (local-path): member bootstrap/
+          # rejoin. See etcd-rejoin.sh and AGENTS.md §8 "kamaji-etcd on local
+          # disk". The `test` ops make a chart change to the etcd command fail
+          # the upgrade loudly instead of silently mis-patching it.
+          #  - init container `etcd-rejoin` decides new/existing (and does the
+          #    member remove/add) and writes it to /run/etcd-boot/state;
+          #  - the etcd container runs under a static busybox (image volume, the
+          #    etcd image is distroless) that appends that state; the chart's
+          #    fixed `--initial-cluster-state=new` is removed.
+          # Image volumes: GA on 1.37 and verified on the mgmt nodes
+          # (2026-12-23). Keep etcd-bin on the chart's etcd tag.
+          - target:
+              kind: StatefulSet
+              name: kamaji-etcd
+            patch: |
+              - op: test
+                path: /spec/template/spec/containers/0/command/0
+                value: etcd
+              - op: test
+                path: /spec/template/spec/containers/0/command/3
+                value: --initial-cluster-state=new
+              - op: remove
+                path: /spec/template/spec/containers/0/command/3
+              - op: add
+                path: /spec/template/spec/containers/0/command/0
+                value: /bb/bin/sh
+              - op: add
+                path: /spec/template/spec/containers/0/command/1
+                value: -c
+              - op: add
+                path: /spec/template/spec/containers/0/command/2
+                value: 'read -r STATE < /run/etcd-boot/state; shift; exec /usr/local/bin/etcd "$@" --initial-cluster-state="$STATE"'
+              - op: add
+                path: /spec/template/spec/containers/0/command/3
+                value: sh
+              - op: add
+                path: /spec/template/spec/containers/0/volumeMounts/-
+                value: {name: etcd-boot, mountPath: /run/etcd-boot, readOnly: true}
+              - op: add
+                path: /spec/template/spec/containers/0/volumeMounts/-
+                value: {name: busybox, mountPath: /bb, readOnly: true}
+              - op: add
+                path: /spec/template/spec/serviceAccountName
+                value: kamaji-etcd-rejoin
+              - op: add
+                path: /spec/template/spec/initContainers
+                value:
+                  - name: etcd-rejoin
+                    image: docker.io/alpine/k8s:1.36.1
+                    command: ["/bin/sh", "/scripts/etcd-rejoin.sh"]
+                    env:
+                      - name: POD_NAME
+                        valueFrom: {fieldRef: {fieldPath: metadata.name}}
+                      - name: POD_NAMESPACE
+                        valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+                      - name: REPLICAS
+                        value: "3"
+                    resources:
+                      requests: {cpu: 10m, memory: 32Mi}
+                      limits: {memory: 128Mi}
+                    volumeMounts:
+                      - {name: data, mountPath: /var/run/etcd}
+                      - {name: etcd-boot, mountPath: /run/etcd-boot}
+                      - {name: etcd-bin, mountPath: /etcd, readOnly: true}
+                      - {name: client-certs, mountPath: /client, readOnly: true}
+                      - {name: rejoin-script, mountPath: /scripts, readOnly: true}
+              - op: add
+                path: /spec/template/spec/volumes/-
+                value: {name: etcd-boot, emptyDir: {}}
+              - op: add
+                path: /spec/template/spec/volumes/-
+                value: {name: busybox, image: {reference: "docker.io/library/busybox:1.37.0-musl", pullPolicy: IfNotPresent}}
+              - op: add
+                path: /spec/template/spec/volumes/-
+                value: {name: etcd-bin, image: {reference: "quay.io/coreos/etcd:v3.6.12", pullPolicy: IfNotPresent}}
+              - op: add
+                path: /spec/template/spec/volumes/-
+                value: {name: client-certs, secret: {secretName: kamaji-etcd-client-certs}}
+              - op: add
+                path: /spec/template/spec/volumes/-
+                value: {name: rejoin-script, configMap: {name: kamaji-etcd-rejoin}}

@@ -39,6 +39,7 @@ resources:
   - kubernetes-rbac.yaml
   - flux-operator.yaml
   - kamaji.yaml
+  - local-path-provisioner.yaml
   - fluxcd/
   - monitoring.yaml
   - mimir.yaml

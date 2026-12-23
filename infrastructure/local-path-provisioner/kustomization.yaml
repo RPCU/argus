@@ -1,0 +1,5 @@
+namespace: local-path-storage
+resources:
+  - namespace.yaml
+  - gitrepository.yaml
+  - helmrelease.yaml

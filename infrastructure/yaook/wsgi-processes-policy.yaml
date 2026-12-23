@@ -1,0 +1,83 @@
+# Cap the mod_wsgi process count of the nova API pods (2026-12-23).
+#
+# nova-api, nova-metadata and placement run under Apache mod_wsgi with
+# `WSGIDaemonProcess ... processes=${WSGI_PROCESSES} threads=1`. The image
+# sets WSGI_PROCESSES=10 and, unlike Keystone/Neutron (`api.wsgiProcesses`),
+# the NovaDeployment CRD has no field to change it: `osapi_compute_workers` /
+# `metadata_workers` in nova.yaml are IGNORED under mod_wsgi. So every pod ran
+# 10 full nova/placement stacks (~125-190Mi each): nova-api ~3.5Gi,
+# nova-metadata ~2.1Gi, placement ~1.6Gi per pod, at 10-60m CPU.
+#
+# The operator owns the Deployments (an edit there would be reverted), so the
+# env var is injected into the POD at CREATE instead. A container env entry
+# overrides the image ENV. Running pods pick it up at their next restart; the
+# lowered memory requests in nova.yaml roll them anyway.
+#
+# Counts: 4 for nova-api and placement (x2 replicas = 8 concurrent requests,
+# far above the observed load), 2 for nova-metadata (cloud-init at VM boot
+# only). failurePolicy Ignore: if the policy breaks, pods just get the image
+# default (10) back. The memory LIMITS in nova.yaml are deliberately left
+# sized for 10 workers so that case means "fatter pods", not an OOM loop; only
+# the requests were lowered. Verify after Kubernetes/yaook upgrades:
+#   kubectl -n yaook exec deploy/placement -c placement -- printenv WSGI_PROCESSES
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: yaook-wsgi-processes
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: nova-wsgi-component
+      expression: >-
+        has(object.metadata.labels) &&
+        object.metadata.labels[?"state.yaook.cloud/parent-plural"].orValue("") == "novadeployments" &&
+        object.metadata.labels[?"state.yaook.cloud/component"].orValue("") in
+          ["nova_api", "nova_metadata", "placement_api"]
+  variables:
+    - name: component
+      expression: object.metadata.labels["state.yaook.cloud/component"]
+    - name: container
+      expression: >-
+        {"nova_api": "nova-api", "nova_metadata": "nova-metadata",
+         "placement_api": "placement"}[variables.component]
+    - name: processes
+      expression: >-
+        {"nova_api": "4", "nova_metadata": "2",
+         "placement_api": "4"}[variables.component]
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              containers: [
+                Object.spec.containers{
+                  name: variables.container,
+                  env: [
+                    Object.spec.containers.env{
+                      name: "WSGI_PROCESSES",
+                      value: variables.processes
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: yaook-wsgi-processes
+spec:
+  policyName: yaook-wsgi-processes
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: yaook

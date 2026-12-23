@@ -36,7 +36,11 @@ spec:
       name: openstack-kamaji
     version: v1.37.2
     controlPlane:
-      replicas: 1
+      # 2 (2026-12-23, was 1): the Kamaji tenant control plane (apiserver,
+      # controller-manager, scheduler) ran as ONE pod on one mgmt worker, so
+      # every mgmt worker drain/roll took production's API down 1-2 min.
+      # ~0.9 CPU / 2.1Gi requests per replica.
+      replicas: 2
     workers:
       machineDeployments:
         - class: default-worker

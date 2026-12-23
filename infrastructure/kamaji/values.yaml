@@ -78,33 +78,33 @@ kamaji-etcd:
   extraArgs:
     - --heartbeat-interval=500
     - --election-timeout=5000
-  # Spread the 3 etcd members across distinct nodes. Without this, node
-  # churn (CAPI remediation) packed 2/3 members onto ONE worker (observed
-  # 2026-07-07), so a single node degraded EVERY tenant control plane.
-  #
-  # PREFERRED (not required): the mgmt fleet is currently 2 workers, and
-  # `required` left the 3rd member Pending forever. `preferred` lets all 3
-  # members fit on 2 nodes (two may co-locate). TRADEOFF: losing the node
-  # that hosts 2 members drops etcd below quorum (2/3) until reschedule —
-  # accepted for a 2-node fleet. Restore `required` when a 3rd worker exists.
+  # ONE member per node, REQUIRED (2026-12-23). With 2 members on one node,
+  # losing that node lost quorum for every tenant control plane. Each cluster
+  # now has 3 schedulable nodes for etcd: mgmt = 2 workers + the kubeadm
+  # control-plane VM (tolerated below), production = 2 workers + the dedicated
+  # `etcd` node (taint rpcu.io/etcd). A CAPI roll adds a surge node, so an
+  # evicted member always has somewhere to go. Data stays on Cinder/Ceph, so a
+  # dead node/hypervisor costs availability, never data.
   affinity:
     podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          podAffinityTerm:
-            labelSelector:
-              matchExpressions:
-                - key: app.kubernetes.io/name
-                  operator: In
-                  values:
-                    - kamaji-etcd
-            topologyKey: "kubernetes.io/hostname"
-  # The preferred anti-affinity alone still let ALL 3 mgmt members land on one
-  # worker (observed 2026-10-22: every member fsyncing from the same VM on the
-  # busiest hypervisor). A hard skew of 1 forces 2+1 on a 2-node fleet while
-  # still allowing 3 members on 2 nodes. nodeTaintsPolicy: Honor keeps the
-  # tainted mgmt control-plane node out of the domain count — otherwise it is
-  # an empty domain and the 3rd member could never be scheduled.
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - kamaji-etcd
+          topologyKey: "kubernetes.io/hostname"
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+    - key: rpcu.io/etcd
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  # Kept as a second guard. nodeTaintsPolicy Honor: untolerated tainted nodes
+  # are not counted as empty domains.
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname

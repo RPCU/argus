@@ -14,6 +14,12 @@ spec:
       interval: 1h
   values:
     replicaCount: 1
+    # Single replica: no leader election (its Lease renewed every 2s, which
+    # the chart can't change; Lease renewals were ~85% of Kamaji etcd writes,
+    # 2026-12-23). Bundle sync is idempotent; a rollout overlap is harmless.
+    app:
+      leaderElection:
+        enabled: false
     # 72h Mimir (openstack/production): mem P95/max ~38Mi, CPU P95 ~2m. Was
     # BestEffort (chart default `resources: {}`).
     resources:

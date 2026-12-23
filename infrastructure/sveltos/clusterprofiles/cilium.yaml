@@ -65,6 +65,11 @@ spec:
         # cilium-agent on production (max 250Mi observed at the cap).
         operator:
           replicas: 1
+          # Lease renewal every 10s, not 2s (etcd write load, 2026-12-23).
+          extraArgs:
+            - --leader-election-lease-duration=60s
+            - --leader-election-renew-deadline=50s
+            - --leader-election-retry-period=10s
           resources:
             requests:
               cpu: 10m

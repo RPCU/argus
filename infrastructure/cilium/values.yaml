@@ -22,6 +22,12 @@ resources:
     memory: 1280Mi
 operator:
   replicas: 1
+  # Renew the leader Lease every 10s instead of 2s (Lease renewals were ~85%
+  # of Kamaji etcd writes, 2026-12-23). Failover up to ~60s.
+  extraArgs:
+    - --leader-election-lease-duration=60s
+    - --leader-election-renew-deadline=50s
+    - --leader-election-retry-period=10s
   resources:
     requests:
       cpu: 10m

@@ -33,6 +33,9 @@ spec:
     - authbackendroles.approle.vault.upbound.io
     - authbackendrolesecretids.approle.vault.upbound.io
     - backends.auth.vault.upbound.io
+    # Vault OIDC login (vault/oidc.yaml)
+    - authbackends.jwt.vault.upbound.io
+    - authbackendroles.jwt.vault.upbound.io
     - mounts.vault.vault.upbound.io
     - policies.vault.vault.upbound.io
     - secretbackendconfigurls.pki.vault.upbound.io

@@ -47,6 +47,26 @@ spec:
               # 60 GB root disk: 30 GB cis-xlarge workers hit DiskPressure.
               - name: workerFlavor
                 value: cis-xlarge-60
+        # Dedicated 3rd node for kamaji-etcd (2026-12-23): with only 2 workers,
+        # 2 of the 3 members always shared one node, so losing that node lost
+        # quorum for every tenant control plane (platform + kcp-*). Tainted:
+        # only etcd (which tolerates rpcu.io/etcd) and the tolerate-all
+        # DaemonSets (cilium, cinder-csi, csi-nfs, node-exporter) land here.
+        # `medium` (2 vCPU / 4 GB): etcd requests ~250m/384Mi. Fits quinn's VM
+        # budget without touching lucy's surge slot. Taints via
+        # MachineTaintPropagation (CAPI 1.15, gate on).
+        - class: default-worker
+          name: etcd
+          replicas: 1
+          taints:
+            - key: rpcu.io/etcd
+              value: "true"
+              effect: NoSchedule
+              propagation: Always
+          variables:
+            overrides:
+              - name: workerFlavor
+                value: medium
     variables:
       - name: identityRef
         value:

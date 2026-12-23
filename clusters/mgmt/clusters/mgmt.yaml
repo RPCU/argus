@@ -34,9 +34,10 @@ spec:
           replicas: 2
           variables:
             overrides:
-              # 60 GB root disk: 30 GB cis-xlarge workers hit DiskPressure.
+              # 100 GB root disk (2026-12-23; was cis-xlarge-60): headroom for
+              # kamaji-etcd moving onto local disk. 30 GB hit DiskPressure.
               - name: workerFlavor
-                value: cis-xlarge-60
+                value: cis-xlarge-100
     variables:
       # Spread workers across hypervisors (soft-anti-affinity server group
       # capi-mgmt, Sveltos capi-server-groups). Workers only — the kubeadm

@@ -4,6 +4,7 @@
 #                 flavors, groups, projects, security groups, DNS zone) + the
 #                 ClusterProviderConfig pointing at the live OpenStack creds. (ns yaook)
 #   - zitadel/    OpenStack-cluster Zitadel Oidc apps (openstack, netbird). (ns zitadel)
+#   - activation-policy.yaml  the `default` MRAP (only the MR kinds in use).
 #
 # The cloud-controller user/roles/app-cred + ESO now live on the mgmt cluster
 # (clusters/mgmt/crossplane/) because Sveltos runs on mgmt and needs access
@@ -11,3 +12,4 @@
 resources:
   - openstack/
   - zitadel/
+  - activation-policy.yaml

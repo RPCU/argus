@@ -1,0 +1,40 @@
+# Default ManagedResourceActivationPolicy for the openstack cluster: activate
+# only the managed resource kinds this cluster uses (clusters/openstack/crossplane,
+# infrastructure/crossplane-compositions). Same reasoning as
+# clusters/mgmt/crossplane/activation-policy.yaml: `crossplane core init` wrote
+# `activate: ["*"]` at install time and never updates it, so all 187
+# provider-openstack MRDs were Active (both the cluster-scoped
+# `*.openstack.crossplane.io` API, which has no objects, and the namespaced
+# `*.openstack.m.crossplane.io` one) — ~380 CRDs held in every kube-apiserver
+# on the hypervisors. Managing the object here (prune: false) takes it over.
+#
+# Active MRDs can't be deactivated: unused ones were removed by hand (delete the
+# MRD + its CRD; the ProviderRevision recreates the MRD Inactive, no CRD).
+# Add a kind here BEFORE creating the first object of it.
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: default
+spec:
+  activate:
+    # provider-openstack (namespaced .m. API)
+    - quotasetv3s.blockstorage.openstack.m.crossplane.io
+    - flavorv2s.compute.openstack.m.crossplane.io
+    - quotasetv2s.compute.openstack.m.crossplane.io
+    - zonev2s.dns.openstack.m.crossplane.io
+    - applicationcredentialv3s.identity.openstack.m.crossplane.io
+    - groupv3s.identity.openstack.m.crossplane.io
+    - projectv3s.identity.openstack.m.crossplane.io
+    - roleassignmentv3s.identity.openstack.m.crossplane.io
+    - rolev3s.identity.openstack.m.crossplane.io
+    - userv3s.identity.openstack.m.crossplane.io
+    - networkv2s.networking.openstack.m.crossplane.io
+    - quotav2s.networking.openstack.m.crossplane.io
+    - routerinterfacev2s.networking.openstack.m.crossplane.io
+    - routerv2s.networking.openstack.m.crossplane.io
+    - secgrouprulev2s.networking.openstack.m.crossplane.io
+    - secgroupv2s.networking.openstack.m.crossplane.io
+    - subnetv2s.networking.openstack.m.crossplane.io
+    # provider-zitadel has no SafeStart capability, so Crossplane activates all
+    # of its 14 MRDs regardless; listed so the policy states it.
+    - "*.zitadel.didactiklabs.io"

@@ -137,6 +137,24 @@ spec:
     disk: 60
     isPublic: true
 ---
+# cis-xlarge with a 100 GB root disk (2026-12-23) for the mgmt/production
+# workers: production's 60 GB workers were down to 14.6 GB free, and the
+# kamaji-etcd members are to move from Cinder/Ceph onto the workers' local
+# disk to take their fsyncs off the Ceph OSDs. Root disks are thin qcow2 on
+# the hypervisors' /var (343 GB each, disk_allocation_ratio 1.5), so only real
+# usage counts.
+apiVersion: compute.openstack.m.crossplane.io/v1alpha1
+kind: FlavorV2
+metadata:
+  name: cis-xlarge-100
+spec:
+  forProvider:
+    name: cis-xlarge-100
+    vcpus: 3
+    ram: 16384
+    disk: 100
+    isPublic: true
+---
 apiVersion: compute.openstack.m.crossplane.io/v1alpha1
 kind: FlavorV2
 metadata:

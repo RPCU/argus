@@ -24,8 +24,15 @@ spec:
   values:
     # Single-replica admission controller — these are opt-in workload clusters,
     # not the platform. HA (3 replicas) would need 3 nodes with podAntiAffinity.
+    # Leader-election Lease renewals were ~85% of all Kamaji etcd writes
+    # (2026-12-23, `etcdctl watch`): Kyverno's 5 Leases renewed every 2s each.
+    # retryPeriod 10s => lease 60s / renew deadline 50s (Kyverno derives them
+    # as 6x / 5x). Failover after a crash takes up to ~60s; single replicas.
     admissionController:
       replicas: 1
+      container:
+        extraArgs:
+          leaderElectionRetryPeriod: 10s
       resources:
         requests:
           cpu: 25m
@@ -34,6 +41,8 @@ spec:
           memory: 256Mi
     backgroundController:
       replicas: 1
+      extraArgs:
+        leaderElectionRetryPeriod: 10s
       # The oidc-cluster-admin-crd-roles GeneratingPolicy watches every
       # CustomResourceDefinition (full schemas, ~180 on a workload cluster):
       # 256Mi was OOM-killed on test while generating the per-CRD roles.
@@ -45,6 +54,8 @@ spec:
           memory: 1Gi
     reportsController:
       replicas: 1
+      extraArgs:
+        leaderElectionRetryPeriod: 10s
       # Ballast measures only, never sizes (see AGENTS.md, Ballast): it sized
       # the CPU request at ~930m (real use, the Kyverno watcher loop), which
       # fits no production node, so the pod stayed Pending and the 3.9.2
@@ -60,6 +71,8 @@ spec:
           memory: 128Mi
     cleanupController:
       replicas: 1
+      extraArgs:
+        leaderElectionRetryPeriod: 10s
       resources:
         requests:
           cpu: 10m

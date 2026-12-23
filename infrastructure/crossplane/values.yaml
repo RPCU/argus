@@ -12,6 +12,12 @@ resourcesCrossplane:
   limits:
     cpu: null
     memory: 1536Mi
+# Single replica: no leader election for the RBAC manager (its Lease renewed
+# every 2s, a fixed interval; Lease renewals were ~85% of Kamaji etcd writes,
+# 2026-12-23). Its reconcile is idempotent, so a brief overlap during a
+# rolling update is harmless.
+rbacManager:
+  leaderElection: false
 resourcesRBACManager:
   requests:
     cpu: 5m

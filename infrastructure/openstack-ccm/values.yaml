@@ -19,6 +19,14 @@ image:
 # The "route" controller is intentionally NOT enabled: Cilium owns pod
 # networking/overlay on this cluster, so OpenStack-managed Neutron routes would
 # conflict with the CNI.
+# Renew the leader Lease every 10s instead of 2s: Lease renewals were ~85% of
+# Kamaji etcd writes (2026-12-23). Failover up to ~60s (cloud-node/service
+# reconcile pauses, nothing breaks).
+controllerExtraArgs: |-
+  - --leader-elect-lease-duration=60s
+  - --leader-elect-renew-deadline=50s
+  - --leader-elect-retry-period=10s
+
 enabledControllers:
   - cloud-node
   - cloud-node-lifecycle

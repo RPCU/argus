@@ -10,7 +10,7 @@ spec:
       ingressClassName: nginx
       port: 443
     publishEndpoint: true
-    replicas: 2
+    replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
       # 2026-12-23: requests sized for WSGI_PROCESSES=4 (wsgi-processes-policy
@@ -328,7 +328,7 @@ spec:
       storageSize: 8Gi
       tolerateNodeDown: false
   metadata:
-    replicas: 2
+    replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
       # 2026-12-23: WSGI_PROCESSES=2 via wsgi-processes-policy.yaml (the image
@@ -398,7 +398,7 @@ spec:
       ingressClassName: nginx
       port: 443
     publishEndpoint: true
-    replicas: 2
+    replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
       # 2026-12-23: WSGI_PROCESSES=4 (wsgi-processes-policy.yaml) -> ~400Mi.

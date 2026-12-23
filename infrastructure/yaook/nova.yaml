@@ -13,10 +13,12 @@ spec:
     replicas: 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
+      # 2026-12-23: requests sized for WSGI_PROCESSES=4 (wsgi-processes-policy
+      # .yaml; ~4x190Mi + apache). Limit left at the 10-process size on purpose.
       nova-api:
         requests:
           cpu: 40m
-          memory: 1856Mi
+          memory: 896Mi
         limits:
           memory: 3712Mi
   compute:
@@ -98,7 +100,7 @@ spec:
       nova-conductor:
         requests:
           cpu: 35m
-          memory: 528Mi
+          memory: 416Mi
         limits:
           memory: 1088Mi
   # 2026-09-28 DB right-size (same rule in every yaook CR): requests ~ 72h p95
@@ -329,10 +331,13 @@ spec:
     replicas: 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
+      # 2026-12-23: WSGI_PROCESSES=2 via wsgi-processes-policy.yaml (the image
+      # default was 10 and metadata_workers below is ignored by mod_wsgi) ->
+      # ~300Mi. Limit kept so a policy failure is not an OOM loop.
       nova-metadata:
         requests:
           cpu: 10m
-          memory: 1104Mi
+          memory: 352Mi
         # 2026-07-30: raised 1Gi -> 1536Mi. After the 2025.1 -> 2025.2 upgrade
         # the nova-metadata container OOMKilled (exit 137) on startup on all 3
         # replicas — it ran ~2Gi against a 1Gi limit because it forked
@@ -347,6 +352,9 @@ spec:
   novaConfig:
     DEFAULT:
       debug: false
+      # osapi_compute_workers / metadata_workers are IGNORED: nova-api and
+      # nova-metadata run under mod_wsgi, whose process count comes from the
+      # WSGI_PROCESSES env (see wsgi-processes-policy.yaml).
       osapi_compute_workers: 4
       # 2 (not 4): the metadata API only serves cloud-init/instance metadata at
       # VM boot and idles at ~15m CPU. Each worker forks the full nova stack
@@ -354,10 +362,12 @@ spec:
       # against its limit after the 2025.2 upgrade. See the nova-metadata
       # resources block above.
       metadata_workers: 2
+    # 2026-12-23: 4 -> 2 workers per pod (x2 replicas). Each worker is a full
+    # nova stack (~135Mi); CPU is 30-40m per pod, so 4 was pure memory.
     conductor:
-      workers: 4
+      workers: 2
     scheduler:
-      workers: 4
+      workers: 2
     # SPREAD VMs across hypervisors (2026-09-28). The default weighers rank
     # hosts by ABSOLUTE free RAM/CPU/disk from the compute-node records, which
     # ignore the pod partition (placement reservation, nova-placement-
@@ -391,10 +401,11 @@ spec:
     replicas: 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
     resources:
+      # 2026-12-23: WSGI_PROCESSES=4 (wsgi-processes-policy.yaml) -> ~400Mi.
       placement:
         requests:
           cpu: 20m
-          memory: 784Mi
+          memory: 448Mi
         limits:
           memory: 2Gi
   placementCleanup:
@@ -410,7 +421,7 @@ spec:
       nova-scheduler:
         requests:
           cpu: 25m
-          memory: 608Mi
+          memory: 512Mi
         limits:
           memory: 1Gi
   targetRelease: "2026.1"

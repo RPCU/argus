@@ -11,16 +11,19 @@ spec:
       port: 443
     replicas: 2
     scheduleRuleWhenUnsatisfiable: ScheduleAnyway
-    wsgiProcesses: 10
+    # 2026-12-23: 10 -> 4. Each mod_wsgi process is ~130Mi and the pod uses
+    # ~350m CPU, i.e. well under one busy process on average; 4 x 2 replicas
+    # = 8 concurrent requests. Saves ~1.5Gi.
+    wsgiProcesses: 4
     resources:
       # The container inside the keystone-api Deployment is named "keystone",
       # not "keystone-api" — yaook source confirms this naming.
       keystone:
         requests:
           cpu: 150m
-          memory: 1312Mi
+          memory: 704Mi
         limits:
-          memory: 2624Mi
+          memory: 1408Mi
   database:
     mysqlConfig:
       mysqld:

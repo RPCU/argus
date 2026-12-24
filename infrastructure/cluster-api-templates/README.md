@@ -313,11 +313,17 @@ This keeps the change explicit, auditable, and safely rolled out via GitOps.
   `externalClusterReference` + Gateway API; used by `clusterclass-kamaji-external`.
   Rotating either rolls the tenant control-plane Deployment (brief tenant API
   blip). Delete `-v7` / `-external` once every KamajiControlPlane has rolled.
-- **Current (2026-10-22): `openstack-kamaji-control-plane-v13` /
-  `-external-v7`** = `-v12` / `-external-v6` + kube-scheduler memory limit
+- **Current (2026-12-24): `openstack-kamaji-control-plane-v14` /
+  `-external-v8`** = `-v13` / `-external-v7` + kube-apiserver memory limit
+  written `6Gi` instead of `6144Mi`. Same amount, but the Kamaji provider stores
+  quantities in canonical form, so the topology controller and the provider
+  overwrote each other ~2x/s per cluster. Always use canonical quantities in
+  these templates. `clusterclass-kamaji`, `-kamaji-v1` and `-kamaji-external`
+  point at them.
+- `openstack-kamaji-control-plane-v13` /
+  `-external-v7` = `-v12` / `-external-v6` + kube-scheduler memory limit
   512Mi (was 256Mi; the production tenant scheduler OOMKilled there twice
   during the kamaji-etcd roll — informer relist after a datastore disruption).
-  `clusterclass-kamaji`, `-kamaji-v1` and `-kamaji-external` point at them.
   Delete `-v12` / `-external-v6` once every KamajiControlPlane has rolled.
 - `openstack-kamaji-control-plane-v12` /
   `-external-v6` = `-v11` / `-external-v5` + longer leader-election leases

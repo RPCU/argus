@@ -19,6 +19,7 @@ resources:
   - templates/controlplane-kamaji-v11.yaml
   - templates/controlplane-kamaji-v12.yaml
   - templates/controlplane-kamaji-v13.yaml
+  - templates/controlplane-kamaji-v14.yaml
   - templates/controlplane-kamaji-external.yaml
   - templates/controlplane-kamaji-external-v2.yaml
   - templates/controlplane-kamaji-external-v3.yaml
@@ -26,6 +27,7 @@ resources:
   - templates/controlplane-kamaji-external-v5.yaml
   - templates/controlplane-kamaji-external-v6.yaml
   - templates/controlplane-kamaji-external-v7.yaml
+  - templates/controlplane-kamaji-external-v8.yaml
   - templates/bootstrap.yaml
   - templates/bootstrap-v2.yaml
   - templates/bootstrap-v3.yaml

@@ -1,0 +1,302 @@
+# Backup alert rules: off-site backups to Garage on sunraku (atlas
+# `infrastructure/backups`).
+#
+# VolSync deletes its `volsync-src-<name>` Job as soon as a backup succeeds and
+# keeps recreating it while it fails, so a Job that is still there after 2h means
+# "failing or stuck". Its own metrics only notice at the NEXT scheduled start,
+# a day later; they catch backups that never started.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: backups
+  namespace: monitoring
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana-central"
+  folderRef: alerts
+  interval: 5m
+  rules:
+    - uid: argus-backup-volume-failing
+      title: BackupVolumeFailing
+      condition: C
+      for: "2h"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+        component: backup
+      annotations:
+        summary: "Backup failing: {{ $labels.namespace }}/{{ $labels.job_name }} ({{ $labels.cluster }})"
+        description: "The volume backup job {{ $labels.namespace }}/{{ $labels.job_name }} has not succeeded for 2h. Check its pod logs and that Garage on sunraku is up."
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 600
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: |
+              # max_over_time bridges the gap while VolSync recreates a failed Job.
+              max by (cluster, namespace, job_name) (max_over_time(kube_job_created{job_name=~"volsync-src-.*"}[15m])) > bool 0
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    - uid: argus-backup-volume-missed
+      title: BackupVolumeMissed
+      condition: C
+      for: "3h"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+        component: backup
+      annotations:
+        summary: "Backup missed: {{ $labels.obj_namespace }}/{{ $labels.obj_name }} ({{ $labels.cluster }})"
+        description: "The volume backup {{ $labels.obj_namespace }}/{{ $labels.obj_name }} did not complete on its last schedule."
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 600
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: |
+              max by (cluster, obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"})
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    - uid: argus-backup-database-missed
+      title: BackupDatabaseMissed
+      condition: C
+      for: "15m"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+        component: backup
+      annotations:
+        summary: "Database backup missed: {{ $labels.namespace }} ({{ $labels.cluster }})"
+        description: 'The last good postgres-backup in {{ $labels.namespace }} is {{ printf "%.0f" $values.B.Value }}h old (it runs every 24h).'
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 600
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: |
+              # Never succeeded yet: count from the CronJob's creation.
+              (time() - max by (cluster, namespace, cronjob) (
+                kube_cronjob_status_last_successful_time{cronjob="postgres-backup"}
+                or on (cluster, namespace, cronjob) kube_cronjob_created{cronjob="postgres-backup"}
+              )) / 3600
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 27
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    - uid: argus-backup-controller-down
+      title: BackupControllerDown
+      condition: C
+      for: "1h"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+        component: backup
+      annotations:
+        summary: "VolSync is not reporting ({{ $labels.cluster }})"
+        description: "No VolSync metrics from {{ $labels.cluster }}: volume backups may not be running, and BackupVolumeMissed cannot fire."
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 600
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: |
+              # The kube_node_info guard keeps a Mimir or cluster outage from firing this one.
+              absent(volsync_volume_out_of_sync{cluster="production"})
+                and on (cluster) group by (cluster) (kube_node_info{cluster="production"})
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C

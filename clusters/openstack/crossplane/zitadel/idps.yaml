@@ -1,7 +1,8 @@
 # GitHub login (instance-level IdP, originally created by hand). `name` is the
-# label of the button on the Zitadel login page. Adopted by external ID; no
-# Create/Delete: a recreated IdP would get a new ID, which breaks existing user
-# links and the ID check in the mapGitHubOAuth action (actions.yaml).
+# label of the button on the Zitadel login page. Adopted by external ID; never
+# delete it: a recreated IdP would get a new ID, which breaks existing user links
+# and the ID check in the mapGitHubOAuth action (actions.yaml). Create is only
+# listed because this provider version rejects ["Observe", "Update"].
 apiVersion: idp.zitadel.didactiklabs.io/v1alpha1
 kind: InstanceGithub
 metadata:
@@ -9,7 +10,7 @@ metadata:
   annotations:
     crossplane.io/external-name: "370009355279401806"
 spec:
-  managementPolicies: ["Observe", "Update"]
+  managementPolicies: ["Observe", "Create", "Update"]
   forProvider:
     name: GitHub
     clientId: Ov23liwHKzMBwNgLlD81

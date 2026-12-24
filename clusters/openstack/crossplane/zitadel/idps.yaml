@@ -1,0 +1,31 @@
+# GitHub login (instance-level IdP, originally created by hand). `name` is the
+# label of the button on the Zitadel login page. Adopted by external ID; no
+# Create/Delete: a recreated IdP would get a new ID, which breaks existing user
+# links and the ID check in the mapGitHubOAuth action (actions.yaml).
+apiVersion: idp.zitadel.didactiklabs.io/v1alpha1
+kind: InstanceGithub
+metadata:
+  name: github
+  annotations:
+    crossplane.io/external-name: "370009355279401806"
+spec:
+  managementPolicies: ["Observe", "Update"]
+  forProvider:
+    name: GitHub
+    clientId: Ov23liwHKzMBwNgLlD81
+    # GitHub OAuth app secret; created manually on the cluster, not in git.
+    clientSecretSecretRef:
+      name: zitadel-github
+      namespace: zitadel
+      key: secretid
+    scopes:
+      - email
+      - openid
+      - profile
+      - user
+      - username
+    autoLinking: AUTO_LINKING_OPTION_EMAIL
+    isAutoCreation: true
+    isAutoUpdate: true
+    isCreationAllowed: true
+    isLinkingAllowed: true

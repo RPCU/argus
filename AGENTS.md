@@ -94,7 +94,7 @@ monitoring, `wait: false`).
   OpenStack managed/composite resources (networks, routers, flavors, groups,
   projects, security groups, DNS zone) + `ClusterProviderConfig` (ns yaook).
   `zitadel/`: the SINGLE-owner shared Zitadel platform (org `rpcu`, projects,
-  roles, actions) + `ProviderConfig` + the `openstack`/`netbird`/`kubernetes`
+  roles, actions, GitHub IdP) + `ProviderConfig` + the `openstack`/`netbird`/`kubernetes`
   OIDC apps (ns zitadel). The `kubernetes` app is a public/native PKCE client
   with **no client secret**, used by CAPI clusters' apiserver OIDC.
   **The mgmt cluster must NOT manage the Zitadel platform — both clusters share

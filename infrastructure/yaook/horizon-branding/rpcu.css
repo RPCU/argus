@@ -1,0 +1,503 @@
+/* RPCU theme for Horizon (Bootstrap 3): homepage palette, from atlas
+   clusters/production/glance/glance.yml `theme`. This is a Django template include:
+   never write an opening brace directly followed by a percent, hash or brace. */
+:root {
+  color-scheme: dark;
+  --bg: #101728;
+  --bar: #16203a;
+  --card: #19243e;
+  --raised: #2a3755;
+  --line: #2f3d5e;
+  --text: #e7e9ef;
+  --dim: #a3aec4;
+  --blue: #43b2e5;
+  --blue-btn: #1775a1;
+  --blue-dark: #105f84;
+  --ink: #0b1222;
+}
+html,
+body,
+body#splash {
+  background: var(--bg);
+  color: var(--text);
+}
+#main_content,
+#content_body,
+.page-header,
+.well {
+  background-color: transparent;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+legend,
+label,
+.control-label,
+dt {
+  color: var(--text);
+}
+.text-muted,
+.help-block,
+.breadcrumb > .active,
+.breadcrumb > li + li::before,
+.table_count,
+caption,
+small {
+  color: var(--dim) !important;
+}
+a,
+.btn-link {
+  color: var(--blue);
+}
+a:hover,
+a:focus,
+.btn-link:hover {
+  color: #8fd1f0;
+}
+hr,
+legend,
+.page-header,
+.nav-tabs {
+  border-color: var(--line);
+}
+code,
+pre,
+kbd {
+  background: var(--ink);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Header */
+.navbar-default {
+  background: var(--bar);
+  border-color: var(--line);
+}
+.navbar-default .navbar-nav > li > a,
+.navbar-default .navbar-text,
+.navbar-default .navbar-brand {
+  color: var(--text);
+}
+.navbar-default .navbar-nav > li > a:is(:hover, :focus),
+.navbar-default .navbar-nav > :is(.open, .active) > a,
+.navbar-default .navbar-nav > :is(.open, .active) > a:is(:hover, :focus) {
+  background: var(--raised);
+  color: #fff;
+}
+.navbar-default .navbar-toggle {
+  border-color: var(--line);
+}
+.navbar-default .navbar-toggle .icon-bar {
+  background: var(--text);
+}
+.navbar-default .navbar-toggle:is(:hover, :focus) {
+  background: var(--raised);
+}
+img.openstack-logo {
+  content: var(--rpcu-banner);
+}
+
+/* Sidebar */
+#sidebar,
+.sidebar {
+  background: var(--bar);
+  border-color: var(--line);
+}
+#sidebar .panel,
+#sidebar .list-group-item,
+#sidebar .panel > a {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+#sidebar .panel > a:hover,
+#sidebar a.list-group-item:hover,
+#sidebar .list-group-item > a:hover {
+  background: var(--raised);
+  color: #fff;
+}
+#sidebar .list-group-item.active,
+#sidebar a.openstack-panel.active,
+#sidebar .openstack-panel.active > a {
+  background: var(--blue-btn);
+  color: #fff;
+}
+
+/* Surfaces */
+.panel,
+.panel-default,
+.panel-default > .panel-heading,
+.panel-footer,
+.modal-content,
+.modal-header,
+.modal-footer,
+.dropdown-menu,
+.popover,
+.popover-title,
+.list-group-item,
+.thumbnail,
+.jumbotron,
+.step-content,
+.ajax-modal,
+.breadcrumb,
+.detail-page .panel,
+.well,
+.quota-dynamic,
+.actions_column .dropdown-menu,
+.datepicker,
+.workflow-wizard,
+.transfer-section {
+  background-color: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+.modal-content {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.breadcrumb {
+  background: transparent;
+  padding-left: 0;
+}
+.dropdown-menu > li > a,
+.dropdown-menu > li > :is(button, .btn),
+.dropdown-menu .dropdown-title {
+  color: var(--text);
+}
+.dropdown-menu > li > a:is(:hover, :focus),
+.dropdown-menu > li > :is(button, .btn):is(:hover, :focus) {
+  background: var(--raised);
+  color: #fff;
+}
+.dropdown-menu > .active > a,
+.dropdown-menu > .active > a:hover {
+  background: var(--blue-btn);
+  color: #fff;
+}
+.dropdown-menu .divider {
+  background: var(--line);
+}
+.close {
+  color: var(--text);
+  text-shadow: none;
+  opacity: 0.6;
+}
+
+/* Tables */
+.table,
+.table_wrapper table {
+  background: transparent;
+  color: var(--text);
+}
+.table > :is(thead, tbody, tfoot) > tr > :is(th, td),
+.table-bordered,
+.table_wrapper,
+.membership .fake_table,
+.membership .fake_table_header {
+  border-color: var(--line);
+}
+.table > thead > tr > th,
+.table > tfoot > tr > td,
+thead .table_caption,
+.table_header,
+.membership .fake_table_header {
+  background: var(--bar);
+  color: var(--text);
+}
+.table > tbody > tr > :is(td, th),
+.table .table {
+  background-color: transparent;
+}
+.table-striped > tbody > tr:nth-of-type(odd),
+.table-striped.datatable tbody tr.odd td,
+.table-rsp.table-detail.table-striped tbody tr:nth-child(2n + 1) > td,
+.table-rsp.table-detail.table-striped
+  tbody
+  tr:nth-child(2n + 1)
+  + .detail-row
+  > td {
+  background-color: var(--card);
+}
+.table-striped.datatable tbody tr.even td {
+  background-color: transparent;
+}
+.table-hover > tbody > tr:hover,
+.table-striped.datatable tbody tr:is(.odd, .even):hover td,
+.table-striped.datatable tbody tr:hover th {
+  background-color: var(--raised);
+}
+.table-striped.datatable tbody tr:is(.odd, .even) div :is(td, th),
+.table-striped.datatable tbody tr:is(.odd, .even):hover div :is(td, th) {
+  background-color: var(--card);
+}
+.table > tbody > tr > td.loading {
+  background-color: var(--raised);
+}
+.table > tbody > tr > td.success,
+.table > tbody > tr.success > td {
+  background-color: rgba(52, 211, 153, 0.15);
+}
+.table > :is(thead, tbody) > tr.active > :is(td, th),
+.table > tbody > tr > .active,
+.table > tbody > tr.info > td {
+  background-color: var(--raised);
+}
+.table
+  > tbody
+  > tr:is(.detail-row, .detail-expanded, .detail-row-expanded)
+  > td {
+  background-color: var(--ink);
+}
+.membership .fake_table ul.btn-group,
+.membership .fake_table li {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Forms */
+.form-control,
+.input-group-addon,
+input[type="text"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+textarea,
+select,
+.themable-select .dropdown-toggle {
+  background-color: var(--ink);
+  color: var(--text);
+  border-color: #40506d;
+  box-shadow: none;
+}
+.form-control::placeholder {
+  color: #7f8ba6;
+}
+.form-control:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(67, 178, 229, 0.3);
+}
+.form-control:is([disabled], [readonly]),
+fieldset[disabled] .form-control {
+  background-color: var(--card);
+  color: var(--dim);
+}
+.has-error .form-control {
+  border-color: #e75569;
+}
+
+/* Buttons */
+.btn-default,
+.btn-default:is(.disabled, [disabled]),
+.btn-default:is(.disabled, [disabled]):hover {
+  background: var(--raised);
+  color: var(--text);
+  border-color: #40506d;
+}
+.btn-default:is(:hover, :focus, :active, .active),
+.btn-default:is(:active, .active):is(:hover, :focus),
+.open > .btn-default.dropdown-toggle,
+.open > .btn-default.dropdown-toggle:hover {
+  background: #394a70;
+  color: #fff;
+  border-color: var(--blue);
+}
+.btn-primary,
+.btn-primary:is(.disabled, [disabled]),
+.btn-primary:is(.disabled, [disabled]):hover {
+  background: var(--blue-btn);
+  border-color: var(--blue-btn);
+  color: #fff;
+}
+.btn-primary:is(:hover, :focus, :active, .active),
+.btn-primary:is(:active, .active):is(:hover, :focus),
+.open > .btn-primary.dropdown-toggle {
+  background: var(--blue-dark);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+/* Navigation inside pages */
+.nav-tabs > li > a,
+.nav-pills > li > a {
+  color: var(--text);
+}
+.nav > li > a:is(:hover, :focus) {
+  background: var(--raised);
+  border-color: var(--line);
+}
+.nav-tabs > li.active > a,
+.nav-tabs > li.active > a:is(:hover, :focus) {
+  background: var(--card);
+  color: #fff;
+  border-color: var(--line) var(--line) transparent;
+}
+.nav-pills > li.active > a,
+.nav-pills > li.active > a:is(:hover, :focus) {
+  background: var(--blue-btn);
+  color: #fff;
+}
+.pagination > li > :is(a, span) {
+  background: var(--card);
+  color: var(--blue);
+  border-color: var(--line);
+}
+
+/* Messages */
+.alert-info {
+  background: #14314a;
+  color: #bfe4f6;
+  border-color: #245a7c;
+}
+.alert-success {
+  background: #12382f;
+  color: #b6ecd6;
+  border-color: #22705a;
+}
+.alert-warning {
+  background: #3f3212;
+  color: #f6dfa4;
+  border-color: #7a6124;
+}
+.alert-danger {
+  background: #45202b;
+  color: #f8c3cb;
+  border-color: #8a3a4a;
+}
+.alert a {
+  color: inherit;
+  text-decoration: underline;
+}
+.table > tbody > tr:is(.warning, .status_unknown) > td {
+  background-color: rgba(251, 191, 36, 0.12);
+}
+.table > tbody > tr:is(.danger, .status_down) > td {
+  background-color: rgba(231, 85, 105, 0.15);
+}
+.progress,
+.progress-bar-bg {
+  background: var(--ink);
+}
+
+/* Charts: quota pies. The network topology drawing keeps a light canvas. */
+.pie-chart-usage .quota-title,
+.d3_quota_bar,
+.chart_legend,
+.rickshaw_legend {
+  color: var(--text);
+}
+svg text {
+  fill: currentColor;
+}
+#topologyCanvasContainer,
+#topology_canvas,
+#flat_network_view {
+  background: #edf2f7;
+  color: #101728;
+  border-radius: 6px;
+}
+
+#flatTopologyCanvasContainer {
+  background: #edf2f7;
+  color: #101728;
+  border-radius: 6px;
+}
+.topologyBalloon,
+.topologyBalloon :is(td, th, h3, .footer) {
+  background-color: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+.rickshaw_legend,
+.legacy-bar-chart {
+  background: var(--ink);
+}
+.pie-chart .pie-chart-legend .slice-legend .slice-key.remaining {
+  background-color: #697696;
+}
+
+/* Pickers, trees, search bar, leftovers */
+.nav .open > a,
+.nav .open > a:is(:hover, :focus),
+.hz-magic-search-bar .search-bar .item,
+.main_nav a.active {
+  background-color: var(--raised);
+  color: #fff;
+}
+.pagination > li > :is(a, span):is(:hover, :focus),
+.pager li > :is(a, span),
+.pagination > .disabled > :is(a, span) {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--line);
+}
+a.list-group-item:is(:hover, :focus),
+button.list-group-item:is(:hover, :focus) {
+  background: var(--raised);
+  color: #fff;
+}
+.form-group .themable-select .dropdown-menu,
+.form-group .themable-select.open .dropdown-menu,
+.form-control.themable-disabled {
+  background-color: var(--ink);
+  color: var(--text);
+}
+.membership input.filter[type="text"]:disabled {
+  background-color: var(--card);
+}
+.sort-container :is(.box-list, .box-list-selected) {
+  background-color: var(--ink);
+}
+.sort-container :is(.box-list, .box-list-selected) li,
+.sort-container #selected_network {
+  background-color: var(--card);
+  color: var(--text);
+}
+.metadata-tree:not(.active).dark-stripe,
+.metadata-tree .metadata-tree-item .multiselect .disabled {
+  background-color: var(--card);
+}
+.warning,
+.dynamic-error {
+  background-color: transparent;
+}
+mark,
+.mark {
+  background: #3f3212;
+  color: #f6dfa4;
+}
+#browser_wrapper,
+#browser_wrapper .tfoot,
+#browser_wrapper table thead tr th {
+  background: var(--bar);
+  color: var(--text);
+}
+#browser_wrapper div.navigation_wrapper tbody td {
+  background: transparent;
+}
+#browser_wrapper div.navigation_wrapper tr.current_selected td {
+  background: var(--raised);
+}
+
+/* Login */
+body#splash .login {
+  margin-top: 6vh;
+}
+body#splash .panel {
+  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+body#splash :is(.panel-heading, .panel-footer) {
+  background: transparent;
+  border-color: var(--line);
+}
+img.splash-logo {
+  content: var(--rpcu-icon);
+  width: 130px;
+  height: 130px;
+  margin: 12px auto;
+}

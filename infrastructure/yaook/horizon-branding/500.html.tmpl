@@ -1,0 +1,11 @@
+{% extends "500.html" %}
+{% comment %}Standalone page: base.html, and so the theme, is not loaded on server errors.{% endcomment %}
+{% block css %}
+{{ block.super }}
+<style>
+{% include "rpcu-images.css" %}
+body { background: #101728; color: #e7e9ef; font-family: sans-serif; }
+a { color: #43b2e5; }
+div#container { background: #16203a var(--rpcu-icon) no-repeat center 28px / 130px; border-color: #2f3d5e; }
+</style>
+{% endblock %}

@@ -5,6 +5,16 @@ secretGenerator:
       - _10_websso.py
     options:
       disableNameSuffixHash: true
+configMapGenerator:
+  - name: horizon-branding
+    files:
+      - horizon-branding/_20_rpcu_branding.py
+      - horizon-branding/custom_head_js.html.tmpl
+      - horizon-branding/500.html.tmpl
+      - horizon-branding/rpcu.css
+      - horizon-branding/rpcu-images.css
+configurations:
+  - kustomizeconfig.yaml
 resources:
   - ca-cert.yaml
   - disruptionbudget.yaml

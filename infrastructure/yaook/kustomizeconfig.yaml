@@ -1,0 +1,7 @@
+# Lets a content change of a generated ConfigMap restart Horizon (hashed name).
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - kind: HorizonDeployment
+        path: spec/extraSettings/sources/configMap/name

@@ -5,5 +5,6 @@ resources:
   - external-secret.yaml
   - pki-int.yaml
   - chihiro-push.yaml
+  - vault-backup.yaml
   - openchoreo-secrets.yaml
   - oidc.yaml

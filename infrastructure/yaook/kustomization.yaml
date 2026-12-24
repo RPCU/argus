@@ -12,6 +12,7 @@ configMapGenerator:
       - horizon-branding/custom_head_js.html.tmpl
       - horizon-branding/500.html.tmpl
       - horizon-branding/rpcu.css
+      - horizon-branding/material.css
       - horizon-branding/rpcu-images.css
 configurations:
   - kustomizeconfig.yaml

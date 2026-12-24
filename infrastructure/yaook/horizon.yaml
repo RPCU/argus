@@ -19,6 +19,8 @@ spec:
               path: rpcu/500.html
             - key: rpcu.css
               path: rpcu/rpcu.css
+            - key: material.css
+              path: rpcu/material.css
             - key: rpcu-images.css
               path: rpcu/rpcu-images.css
   keystoneRef:

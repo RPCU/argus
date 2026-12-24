@@ -1,0 +1,43 @@
+# Login policy of the rpcu org: external IdPs only. `userLogin: false` hides the
+# username/password form, `allowRegister: false` the Register button. With a
+# single IdP, Zitadel skips the login page and redirects straight to it.
+# New users are still created on first IdP login (isAutoCreation in idps.yaml).
+# Break-glass (IdP down, admin locked out): set `userLogin: true` here; the
+# provider authenticates with its own service account, not through this policy.
+# Deleting this object does NOT restore password login (no Delete policy).
+apiVersion: login.zitadel.didactiklabs.io/v1alpha1
+kind: Policy
+metadata:
+  name: rpcu
+  annotations:
+    crossplane.io/external-name: "369994019545117645"
+spec:
+  managementPolicies: ["Observe", "Create", "Update"]
+  forProvider:
+    orgIdRef:
+      name: rpcu
+    userLogin: false
+    allowRegister: false
+    allowExternalIdp: true
+    idps:
+      - "370009355279401806" # GitHub (idps.yaml)
+    # Everything below matches the values set by hand before adoption.
+    allowDomainDiscovery: true
+    defaultRedirectUri: ""
+    disableLoginWithEmail: false
+    disableLoginWithPhone: false
+    externalLoginCheckLifetime: 240h0m0s
+    forceMfa: false
+    forceMfaLocalOnly: false
+    hidePasswordReset: false
+    ignoreUnknownUsernames: false
+    mfaInitSkipLifetime: 0s
+    multiFactorCheckLifetime: 12h0m0s
+    multiFactors:
+      - MULTI_FACTOR_TYPE_U2F_WITH_VERIFICATION
+    passwordCheckLifetime: 240h0m0s
+    passwordlessType: PASSWORDLESS_TYPE_NOT_ALLOWED
+    secondFactorCheckLifetime: 18h0m0s
+    secondFactors:
+      - SECOND_FACTOR_TYPE_OTP
+      - SECOND_FACTOR_TYPE_U2F

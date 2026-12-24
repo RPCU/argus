@@ -1,5 +1,5 @@
 # OpenStack-cluster Zitadel resources. The openstack cluster is the SINGLE owner
-# of the shared Zitadel platform (org/projects/roles/actions/idps) against the one
+# of the shared Zitadel platform (org/projects/roles/actions/idps/login policy) against the one
 # shared Zitadel instance, plus its own ProviderConfig and the openstack/netbird
 # OIDC apps. The mgmt cluster must NOT also manage these (it would fight over the
 # same external Zitadel objects); mgmt brings only its own ProviderConfig +
@@ -13,4 +13,5 @@ resources:
   - roles.yaml
   - actions.yaml
   - idps.yaml
+  - login-policy.yaml
   - oidc-apps.yaml

@@ -7,6 +7,20 @@ spec:
     sources:
       - secret:
           name: horizon-websso
+      # RPCU theme (horizon-branding/)
+      - configMap:
+          name: horizon-branding
+          items:
+            - key: _20_rpcu_branding.py
+              path: _20_rpcu_branding.py
+            - key: custom_head_js.html.tmpl
+              path: rpcu/horizon/_custom_head_js.html
+            - key: 500.html.tmpl
+              path: rpcu/500.html
+            - key: rpcu.css
+              path: rpcu/rpcu.css
+            - key: rpcu-images.css
+              path: rpcu/rpcu-images.css
   keystoneRef:
     name: keystone
   replicas: 1 # 2 -> 1 (2026-12-23): hypervisor RAM; keystone stays at 2

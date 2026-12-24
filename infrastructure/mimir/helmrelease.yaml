@@ -162,21 +162,29 @@ spec:
       replicas: 1
       readinessProbe:
         initialDelaySeconds: 60
+      # Scratch space on the node's LOCAL disk (emptyDir), not a Ceph PVC. The
+      # compactor downloads source blocks from S3 to /data, merges them and
+      # uploads the result, so /data is disposable and its write bursts
+      # (~50 MB/s) would hit the OSDs that also carry the Kamaji etcds.
+      #
+      # It used to be a PVC: `size` was raised to 10Gi but the live PVC stayed
+      # at 2Gi (volumeClaimTemplates never resize an existing PVC), so every 12h
+      # merge hit "no space left on device" and restarted from the download,
+      # ~450GB/day of writes (Dec 2026).
       persistentVolume:
-        enabled: true
-        # Scratch space: the compactor downloads source blocks from S3 to /data
-        # to merge them locally, then uploads the result. Must fit several
-        # source blocks + the output at once; 2Gi was fine only because
-        # compaction never ran. 10Gi for the real workload.
-        size: 10Gi
+        enabled: false
       # 72h Mimir: CPU P95 ~52m, mem P95 ~131Mi but bursts to ~795Mi while
       # merging blocks (78% of the old 1Gi limit). Limit ≈ 2x max.
+      # ephemeral-storage bounds /data (the chart's emptyDir has no sizeLimit):
+      # above the limit the pod is evicted instead of filling the node.
       resources:
         requests:
           cpu: 55m
           memory: 144Mi
+          ephemeral-storage: 5Gi
         limits:
           memory: 1600Mi
+          ephemeral-storage: 20Gi
 
     # --- S3 storage & clean memberlist ring for single replica ---
     mimir:

@@ -508,6 +508,32 @@ td.status_unknown::before {
   background: #5b2430;
   color: #fff;
 }
+/* Sign Out sits in a form, so the menu item rules above do not reach it. */
+.user-menu .dropdown-menu {
+  min-width: 240px;
+}
+.user-menu .dropdown-menu > li > a > .fa {
+  width: 20px;
+  margin-right: 10px;
+  text-align: center;
+}
+.user-menu .dropdown-menu form {
+  margin: 0;
+  padding: 4px 12px;
+}
+.user-menu .dropdown-menu form .btn {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 20px;
+  background: #5b2430;
+  color: #ffd9de;
+  text-decoration: none;
+}
+.user-menu .dropdown-menu form .btn:is(:hover, :focus) {
+  background: #7a2f3f;
+  color: #fff;
+}
 .modal-content {
   border: 0;
   border-radius: 28px;

@@ -1,5 +1,5 @@
 # Backup alert rules: off-site backups to Garage on sunraku (atlas
-# `infrastructure/backups`).
+# `infrastructure/backups`, and Vault in `infrastructure/vault/backup.yaml`).
 #
 # VolSync deletes its `volsync-src-<name>` Job as soon as a backup succeeds and
 # keeps recreating it while it fails, so a Job that is still there after 2h means
@@ -167,8 +167,8 @@ spec:
         severity: warning
         component: backup
       annotations:
-        summary: "Database backup missed: {{ $labels.namespace }} ({{ $labels.cluster }})"
-        description: 'The last good postgres-backup in {{ $labels.namespace }} is {{ printf "%.0f" $values.B.Value }}h old (it runs every 24h).'
+        summary: "Database backup missed: {{ $labels.namespace }}/{{ $labels.cronjob }} ({{ $labels.cluster }})"
+        description: 'The last good {{ $labels.namespace }}/{{ $labels.cronjob }} is {{ printf "%.0f" $values.B.Value }}h old (it runs every 24h).'
       data:
         - refId: A
           relativeTimeRange:
@@ -183,8 +183,8 @@ spec:
             expr: |
               # Never succeeded yet: count from the CronJob's creation.
               (time() - max by (cluster, namespace, cronjob) (
-                kube_cronjob_status_last_successful_time{cronjob="postgres-backup"}
-                or on (cluster, namespace, cronjob) kube_cronjob_created{cronjob="postgres-backup"}
+                kube_cronjob_status_last_successful_time{cronjob=~"postgres-backup|vault-backup"}
+                or on (cluster, namespace, cronjob) kube_cronjob_created{cronjob=~"postgres-backup|vault-backup"}
               )) / 3600
             instant: true
             range: false

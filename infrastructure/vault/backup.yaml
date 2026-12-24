@@ -1,0 +1,141 @@
+# Nightly Raft snapshot -> restic -> Garage on sunraku. Vault encrypts the
+# snapshot itself: restoring needs 2 of the 3 unseal keys that were in use when
+# it was taken. Restore steps: README.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-backup
+  namespace: vault
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-backup
+  namespace: vault
+spec:
+  schedule: "50 1 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: vault-backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: hashicorp/vault:2.2.2
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  VAULT_TOKEN=$(vault write -field=token auth/clusters/mgmt/login \
+                    role=vault-backup jwt=@/token/token)
+                  export VAULT_TOKEN
+                  vault operator raft snapshot save /snapshot/vault.snap
+                  # Checks the archive's checksums.
+                  vault operator raft snapshot inspect /snapshot/vault.snap | head -n 8
+                  # Read here, not through ESO: one less thing to depend on.
+                  umask 077
+                  for f in access-key-id secret-access-key restic-password ca.crt; do
+                    vault kv get -mount=secrets-production -field="$f" volsync/garage >"/creds/$f"
+                  done
+              env:
+                # Snapshots must come from the leader.
+                - name: VAULT_ADDR
+                  value: http://vault-active.vault.svc:8200
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              securityContext: &hardened
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: snapshot
+                  mountPath: /snapshot
+                - name: creds
+                  mountPath: /creds
+                - name: tmp
+                  mountPath: /tmp
+                - name: token
+                  mountPath: /token
+                  readOnly: true
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  AWS_ACCESS_KEY_ID=$(cat /creds/access-key-id)
+                  AWS_SECRET_ACCESS_KEY=$(cat /creds/secret-access-key)
+                  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+                  # Exit code 10 = no repository yet. Anything else (network,
+                  # password) must fail, not create a second repository.
+                  rc=0; restic cat config >/dev/null || rc=$?
+                  if [ "$rc" = 10 ]; then restic init; elif [ "$rc" != 0 ]; then exit "$rc"; fi
+                  restic unlock
+                  restic backup --host vault-backup /snapshot
+                  restic forget --keep-daily 7 --keep-weekly 4 --prune
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: s3:https://garage.rpcu.io:3943/rpcu-backups/vault-mgmt
+                - name: RESTIC_PASSWORD_FILE
+                  value: /creds/restic-password
+                - name: RESTIC_CACERT
+                  value: /creds/ca.crt
+                - name: RESTIC_CACHE_DIR
+                  value: /tmp/cache
+                - name: AWS_DEFAULT_REGION
+                  value: garage
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+              securityContext: *hardened
+              volumeMounts:
+                - name: snapshot
+                  mountPath: /snapshot
+                  readOnly: true
+                - name: creds
+                  mountPath: /creds
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: snapshot
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: creds
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+            - name: token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 600

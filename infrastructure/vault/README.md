@@ -52,6 +52,43 @@ join + unseal the rest.
 Every pod starts sealed again after any restart and must be re-unsealed
 (manually with the recorded keys, or via an auto-unseal mechanism).
 
+## Backup and restore
+
+`backup.yaml` sends a Raft snapshot to Garage on sunraku every night
+(`rpcu-backups/vault-mgmt`, restic, 7 daily + 4 weekly copies). Grafana alerts
+when the last good one is over 27h old.
+
+**Keep these outside Vault and outside the clusters** (password manager). Without
+the first two the backups cannot be read:
+
+- 2 of the 3 Vault unseal keys (the snapshot is encrypted with them)
+- the restic password (`restic-password` in `secrets-production/volsync/garage`)
+- the Garage access key + secret and `ca.crt` (same path; replaceable, on sunraku)
+
+Restore, on any machine that can reach Garage:
+
+```bash
+export RESTIC_REPOSITORY=s3:https://garage.rpcu.io:3943/rpcu-backups/vault-mgmt
+export RESTIC_CACERT=ca.crt AWS_DEFAULT_REGION=garage
+export AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… RESTIC_PASSWORD=…
+restic restore latest --target .        # -> ./snapshot/vault.snap
+```
+
+Then, on a freshly initialised and unsealed Vault (same version or newer), logged
+in with its root token:
+
+```bash
+vault operator raft snapshot restore -force vault.snap
+```
+
+Vault seals itself: unseal it with the **original** keys, not the new ones, and
+update the `thresholdkeys` Secret of vault-unseal-controller if it held the new
+ones.
+
+**Never unseal a restored copy next to the live Vault with network access**: it
+would expire leases and could revoke credentials that are in use. Tested on
+2026-12-24 up to the unseal step.
+
 ## Crossplane bootstrap (one-time manual)
 
 After Vault is initialised and unsealed, run these once:

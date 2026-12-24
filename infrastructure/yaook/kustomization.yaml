@@ -6,6 +6,9 @@ secretGenerator:
     options:
       disableNameSuffixHash: true
 configMapGenerator:
+  - name: horizon-settings
+    files:
+      - _30_fast_yaml.py
   - name: horizon-branding
     files:
       - horizon-branding/_20_rpcu_branding.py

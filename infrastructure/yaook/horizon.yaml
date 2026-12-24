@@ -7,6 +7,8 @@ spec:
     sources:
       - secret:
           name: horizon-websso
+      - configMap:
+          name: horizon-settings
       # RPCU theme (horizon-branding/)
       - configMap:
           name: horizon-branding

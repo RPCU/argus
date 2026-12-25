@@ -24,7 +24,16 @@ spec:
     # sslCertificateRef: todo
     port: 80
     # securePort: 443 todo
-    instances: 1
+    # Two, on different hosts, so S3 (Mimir, backups) survives losing one.
+    instances: 2
+    placement:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: rook-ceph-rgw
+                rgw: rpcu-store
+            topologyKey: kubernetes.io/hostname
     # Was BestEffort. 72h p95 ~16m/339Mi (max 32m/353Mi); Mimir's S3 backend.
     resources:
       requests:

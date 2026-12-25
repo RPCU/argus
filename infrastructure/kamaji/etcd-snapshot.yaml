@@ -75,7 +75,7 @@ spec:
           volumes:
             - name: etcd-bin
               image:
-                reference: "quay.io/coreos/etcd:v3.6.12"
+                reference: "quay.io/coreos/etcd:v3.7.5"
                 pullPolicy: IfNotPresent
             - name: client-certs
               secret:

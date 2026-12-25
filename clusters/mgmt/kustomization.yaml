@@ -26,7 +26,6 @@ resources:
   - crossplane-zitadel.yaml
   - crossplane-openstack.yaml
   - crossplane-vault.yaml
-  - crossplane-providers.yaml
   - crossplane-resources.yaml
   - dragonfly-operator.yaml
   - descheduler.yaml

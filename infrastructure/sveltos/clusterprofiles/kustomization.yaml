@@ -20,6 +20,7 @@ resources:
   - capi-server-groups.yaml
   - descheduler.yaml
   - ballast.yaml
+  - volume-trim.yaml
   - monitoring.yaml
   - openchoreo-data-plane.yaml
   - openchoreo-control-plane.yaml

@@ -1,0 +1,43 @@
+# Weekly fstrim of the Cinder volumes, for every workload cluster that has
+# them. Flux takeover of the SAME base mgmt and openstack use,
+# ./infrastructure/volume-trim.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: volume-trim
+  namespace: projectsveltos
+spec:
+  syncMode: ContinuousWithDriftDetection
+  dependsOn:
+    - flux-instance
+  clusterSelector:
+    matchLabels:
+      type: workload
+      sveltos.argus.rpcu.io/openstack-integration: enabled
+  policyRefs:
+    - name: volume-trim-flux-kustomization
+      namespace: projectsveltos
+      kind: ConfigMap
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: volume-trim-flux-kustomization
+  namespace: projectsveltos
+data:
+  volume-trim-flux-kustomization.yaml: |
+    apiVersion: kustomize.toolkit.fluxcd.io/v1
+    kind: Kustomization
+    metadata:
+      name: volume-trim
+      namespace: flux-system
+    spec:
+      interval: 30m
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+      path: ./infrastructure/volume-trim
+      prune: true
+      wait: true
+      timeout: 5m

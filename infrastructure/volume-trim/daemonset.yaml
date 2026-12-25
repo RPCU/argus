@@ -23,7 +23,7 @@ spec:
         - operator: Exists
       containers:
         - name: trim
-          image: docker.io/library/busybox:1.37
+          image: docker.io/library/busybox:1.38
           command: ["/bin/sh", "/scripts/trim.sh"]
           env:
             - name: NODE_NAME

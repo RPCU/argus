@@ -42,7 +42,7 @@ spec:
               # Static busybox for the shell; etcdctl comes from the etcd image
               # (image volume, verified on mgmt 2026-12-23). Keep on the
               # chart's etcd tag.
-              image: docker.io/library/busybox:1.37.0-musl
+              image: docker.io/library/busybox:1.38.0-musl
               resources:
                 requests: { cpu: 50m, memory: 64Mi }
                 limits: { memory: 512Mi }

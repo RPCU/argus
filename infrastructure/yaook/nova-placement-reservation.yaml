@@ -185,7 +185,7 @@ spec:
             - name: reserve
               # The nova image already ships keystoneauth1 and is cached on
               # every node. Bump alongside the yaook nova release.
-              image: registry.yaook.cloud/yaook/nova-2026.1:1.1.155
+              image: registry.yaook.cloud/yaook/nova-2026.1:1.16.0
               imagePullPolicy: IfNotPresent
               command: ["python3", "/config/reserve.py"]
               env:

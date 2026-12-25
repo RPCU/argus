@@ -9,9 +9,8 @@ spec:
     mysqlConfig:
       mysqld:
         max_statement_time: 60
-        # The query cache is never used (type DEMAND, 0 inserts), yet 256M is
+        # The query cache is never used (type DEMAND, fixed by yaook), yet 256M is
         # allocated at start. The data is a few MB, up to 110 MB (nova cell1).
-        query_cache_type: false
         query_cache_size: 0M
         innodb_buffer_pool_size: 256M
     replicas: 1

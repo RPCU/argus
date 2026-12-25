@@ -107,6 +107,21 @@ data:
         domain: "{{ .Cluster.metadata.name }}.local"
       kustomize:
         patches:
+          # Renew the leader Lease every 10s instead of 5s: each renewal is an etcd
+          # write that has to be flushed to disk.
+          - target:
+              kind: Deployment
+              name: "(source|kustomize|helm|notification)-controller"
+            patch: |
+              - op: add
+                path: /spec/template/spec/containers/0/args/-
+                value: --leader-election-lease-duration=60s
+              - op: add
+                path: /spec/template/spec/containers/0/args/-
+                value: --leader-election-renew-deadline=50s
+              - op: add
+                path: /spec/template/spec/containers/0/args/-
+                value: --leader-election-retry-period=10s
           # Tuned down from --concurrent=42 (~10x default) which overloaded etcd.
           # Set to 2 to bound etcd load on workload clusters.
           - target:

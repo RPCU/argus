@@ -2,3 +2,22 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - https://raw.githubusercontent.com/dragonflydb/dragonfly-operator/v1.9.0/manifests/dragonfly-operator.yaml
+patches:
+  # One copy only: no leader lock (a Lease write every 2s), and the old copy
+  # is stopped before the new one starts.
+  - target:
+      kind: Deployment
+      name: dragonfly-operator-controller-manager
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/1/args
+        value:
+          - --health-probe-bind-address=:8081
+          - --metrics-bind-address=127.0.0.1:8080
+      - op: add
+        path: /spec/strategy
+        value:
+          type: RollingUpdate
+          rollingUpdate:
+            maxSurge: 0
+            maxUnavailable: 1

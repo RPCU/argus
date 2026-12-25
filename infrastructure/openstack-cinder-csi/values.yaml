@@ -25,6 +25,11 @@ csi:
       limits:
         memory: 256Mi
   attacher:
+    # Leader Lease renewed every 10s instead of 5s (etcd writes).
+    extraArgs: |-
+      - "--leader-election-lease-duration=60s"
+      - "--leader-election-renew-deadline=50s"
+      - "--leader-election-retry-period=10s"
     resources:
       requests:
         cpu: 5m
@@ -32,6 +37,10 @@ csi:
       limits:
         memory: 192Mi
   provisioner:
+    extraArgs: |-
+      - "--leader-election-lease-duration=60s"
+      - "--leader-election-renew-deadline=50s"
+      - "--leader-election-retry-period=10s"
     resources:
       requests:
         cpu: 5m
@@ -39,6 +48,10 @@ csi:
       limits:
         memory: 192Mi
   snapshotter:
+    extraArgs: |-
+      - "--leader-election-lease-duration=60s"
+      - "--leader-election-renew-deadline=50s"
+      - "--leader-election-retry-period=10s"
     resources:
       requests:
         cpu: 5m
@@ -46,6 +59,10 @@ csi:
       limits:
         memory: 192Mi
   resizer:
+    extraArgs: |-
+      - "--leader-election-lease-duration=60s"
+      - "--leader-election-renew-deadline=50s"
+      - "--leader-election-retry-period=10s"
     resources:
       requests:
         cpu: 5m

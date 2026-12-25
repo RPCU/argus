@@ -5,8 +5,13 @@ metadata:
   namespace: rook-ceph
 spec:
   cephVersion:
-    image: quay.io/ceph/ceph:v19.2.3
+    image: quay.io/ceph/ceph:v19.2.8
   dataDirHostPath: /var/lib/rook
+  # Upgrades: the media pool has a single copy, so Ceph never calls an OSD "ok to
+  # stop" and Rook would skip them all. Continue anyway, but only start an OSD
+  # when every PG is clean, so the two-copy pools always keep a live copy.
+  continueUpgradeAfterChecksEvenIfNotHealthy: true
+  upgradeOSDRequiresHealthyPGs: true
   mon:
     count: 3
     allowMultiplePerNode: false

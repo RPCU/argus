@@ -55,6 +55,9 @@ spec:
       # capi-platform, Sveltos capi-server-groups). Rolls the workers.
       - name: workerServerGroup
         value: true
+      # Peaks at 4.6Gi (2026-12), more than twice the default request.
+      - name: apiServerMemoryRequest
+        value: 4608Mi
       - name: gatewayHostname
         value: platform.kcp.production.rpcu.lan
       - name: gatewayName

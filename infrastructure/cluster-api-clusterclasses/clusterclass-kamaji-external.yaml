@@ -5,7 +5,7 @@
 # an EXTERNAL cluster (not the management cluster) via externalClusterReference.
 #
 # This is the same as openstack-kamaji but with:
-#   - controlPlane.templateRef → openstack-kamaji-control-plane-external-v8 (adds
+#   - controlPlane.templateRef → openstack-kamaji-control-plane-external-v9 (adds
 #     externalClusterReference + network.gateway)
 #   - network.serviceType: ClusterIP (not LoadBalancer)
 #   - API server exposed via Gateway API TLSRoute on the external cluster
@@ -36,7 +36,7 @@ spec:
     templateRef:
       apiVersion: controlplane.cluster.x-k8s.io/v1alpha2
       kind: KamajiControlPlaneTemplate
-      name: openstack-kamaji-control-plane-external-v8
+      name: openstack-kamaji-control-plane-external-v9
     # NOTE: no machineInfrastructure — Kamaji runs the control plane as pods
     # in the EXTERNAL cluster, not on dedicated OpenStack VMs.
 
@@ -295,6 +295,16 @@ spec:
           required:
             - enabled
 
+    - name: apiServerMemoryRequest
+      required: false
+      schema:
+        openAPIV3Schema:
+          type: string
+          default: 2016Mi
+          description: >-
+            Memory request of the kube-apiserver, in canonical form (4Gi, not
+            4096Mi). It grows with the number of objects and watchers.
+
     - name: workerServerGroup
       required: false
       schema:
@@ -448,6 +458,19 @@ spec:
               path: /spec/template/spec/dataStoreName
               valueFrom:
                 variable: dataStoreName
+
+    - name: apiServerMemoryRequest
+      definitions:
+        - selector:
+            apiVersion: controlplane.cluster.x-k8s.io/v1alpha2
+            kind: KamajiControlPlaneTemplate
+            matchResources:
+              controlPlane: true
+          jsonPatches:
+            - op: replace
+              path: /spec/template/spec/apiServer/resources/requests/memory
+              valueFrom:
+                variable: apiServerMemoryRequest
 
     # ---------------------------------------------------------------------------
     # externalClusterReference patches — deploy TCP components to the external cluster

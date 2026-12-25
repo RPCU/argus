@@ -58,18 +58,17 @@ spec:
         # full rationale.
         healthCheck:
           checks:
-            nodeStartupTimeoutSeconds: 1200
-            unhealthyNodeConditions:
-              - type: Ready
-                status: Unknown
-                timeoutSeconds: 300
-              - type: Ready
-                status: "False"
-                timeoutSeconds: 300
+            # 0 = off: a new VM that never joins is left for a human.
+            nodeStartupTimeoutSeconds: 0
+            unhealthyExpressions:
+              - expression: >-
+                  node.has_condition_since("Ready", "Unknown", "10m") &&
+                  machine.has_condition_since("BootstrapConfigReady", "True", "24h")
+                message: Silent for 10 minutes, and older than a day.
           remediation:
             maxInFlight: 1
             triggerIf:
-              unhealthyLessThanOrEqualTo: 40%
+              unhealthyLessThanOrEqualTo: 1
 
   # ---------------------------------------------------------------------------
   # Variables — identical to openstack-kamaji

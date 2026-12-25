@@ -20,3 +20,10 @@ resources:
     limits:
       cpu: null
       memory: 320Mi
+
+# Leader Lease renewed every 10s instead of 2s (etcd writes).
+leaderElection:
+  enabled: true
+  leaseDuration: 60s
+  renewDeadline: 50s
+  retryPeriod: 10s

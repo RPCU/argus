@@ -17,6 +17,12 @@ spec:
         name: kgateway
         namespace: kgateway-system
   values:
+    controller:
+      # Leader Lease renewed every 10s instead of 2s (etcd writes).
+      leaderElection:
+        leaseDuration: 60s
+        renewDeadline: 50s
+        retryPeriod: 10s
     # kgateway control-plane (controller) container resources. Sized from 72h
     # Mimir history across mgmt/openstack/production (P95/max): mem ~150/156Mi,
     # cpu ~9m. request ~= P95, mem limit ~= 2x max, CPU request-only (no CPU

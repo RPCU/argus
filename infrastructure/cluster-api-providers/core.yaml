@@ -15,6 +15,11 @@ spec:
   deployment:
     containers:
       - name: manager
+        # Leader Lease renewed every 10s instead of 2s (etcd writes).
+        args:
+          "--leader-elect-lease-duration": 60s
+          "--leader-elect-renew-deadline": 50s
+          "--leader-elect-retry-period": 10s
         resources:
           requests:
             cpu: 15m

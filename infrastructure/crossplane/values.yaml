@@ -1,3 +1,5 @@
+# One copy only: no leader lock (a Lease write every 2s).
+leaderElection: false
 args:
   - --enable-usages
   - --enable-realtime-compositions

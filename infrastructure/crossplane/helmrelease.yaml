@@ -15,3 +15,18 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: crossplane-values
+  postRenderers:
+    - kustomize:
+        patches:
+          # No leader lock (values.yaml): stop the old copy before the new one.
+          - target:
+              kind: Deployment
+              name: crossplane
+            patch: |
+              - op: replace
+                path: /spec/strategy
+                value:
+                  type: RollingUpdate
+                  rollingUpdate:
+                    maxSurge: 0
+                    maxUnavailable: 1

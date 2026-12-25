@@ -6,7 +6,14 @@ metadata:
   labels:
     app.kubernetes.io/name: dike
 spec:
+  # One copy only: no leader lock (a Lease write every 2s), and the old copy is
+  # stopped before the new one starts.
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: dike
@@ -27,7 +34,6 @@ spec:
           command:
             - /manager
           args:
-            - --leader-elect
             - --health-probe-bind-address=:8081
           securityContext:
             readOnlyRootFilesystem: true

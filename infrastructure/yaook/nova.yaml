@@ -377,6 +377,9 @@ spec:
     # with the FEWEST instances, and let a cluster's soft-anti-affinity server
     # group (capi-<cluster>) win over the global count. The placement budgets
     # stay the hard per-host cap.
+    # REAL LOAD (2026-12-25): nova-scheduler/rpcu_load.py adds a weigher that
+    # sees the pods too (real free RAM, idle CPU). It outweighs the instance
+    # count, which only decides alone when the metrics are missing.
     # SAFE TO EDIT: NovaDeployment.spec.novaConfig is NOT rendered into the
     # NovaComputeNodes (they only get compute.configTemplates[].novaComputeConfig
     # — yaook op/nova resources.py _collect_nova_compute_config), so this
@@ -385,7 +388,7 @@ spec:
       ram_weight_multiplier: 0.0
       cpu_weight_multiplier: 0.0
       disk_weight_multiplier: 0.0
-      num_instances_weight_multiplier: -1.0
+      num_instances_weight_multiplier: -0.3
       soft_anti_affinity_weight_multiplier: 2.0
       shuffle_best_same_weighed_hosts: true
     database:

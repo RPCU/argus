@@ -72,6 +72,9 @@ spec:
       mysqld:
         max_connections: 2000
         max_statement_time: 60
+        # Unused query cache off, small data: see glance.yaml.
+        query_cache_size: 0M
+        innodb_buffer_pool_size: 256M
   issuerRef:
     name: yaook-internal
   keystoneRef:

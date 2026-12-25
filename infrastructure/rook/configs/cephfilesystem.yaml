@@ -48,6 +48,19 @@ spec:
         # `bulk` sizes from PG budget, not from a ratio, so it can't cancel out.
         # See AGENTS.md Section 8.
         bulk: "true"
+    # ONE copy, for data that can be lost (media): losing any OSD loses nearly
+    # every large file, and a host that is down blocks reads. Empty an OSD
+    # (`ceph osd out`) before replacing its disk. Folders opt in through their
+    # layout: StorageClass `ceph-cephfs-single` (nfs-export-ensure.yaml).
+    # Append-only list: the first pool can never be removed or reordered.
+    - name: single
+      failureDomain: host
+      replicated:
+        size: 1
+        requireSafeReplicaSize: false
+      deviceClass: nvme
+      parameters:
+        pg_autoscale_mode: "on"
   # Do not delete the pools if the CephFilesystem CR is removed — protects data.
   preserveFilesystemOnDelete: true
   # MDS daemons. activeCount: 1 with a standby-replay hot standby for failover.

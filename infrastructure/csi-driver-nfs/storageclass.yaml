@@ -28,3 +28,28 @@ mountOptions:
   - wsize=1048576
   - lookupcache=all
   - nconnect=8
+---
+# ONE copy in Ceph: half the space, but losing a disk loses nearly every file.
+# Only for data you can get again. /single is created by the openstack
+# cluster's nfs-export-ensure CronJob.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ceph-cephfs-single
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: 10.0.0.245
+  share: /rpcu-fs/single
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+mountOptions:
+  - nfsvers=4.1
+  - hard
+  - timeo=600
+  - retrans=3
+  - noatime
+  - rsize=1048576
+  - wsize=1048576
+  - lookupcache=all
+  - nconnect=8

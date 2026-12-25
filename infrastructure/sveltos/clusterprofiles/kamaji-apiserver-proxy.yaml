@@ -135,7 +135,7 @@ data:
             - operator: Exists
           containers:
             - name: caddy
-              image: docker.io/library/caddy:2.9-alpine
+              image: docker.io/library/caddy:2.11-alpine
               ports:
                 - name: https
                   containerPort: 6443

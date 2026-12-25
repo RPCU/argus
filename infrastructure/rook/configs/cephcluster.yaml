@@ -5,13 +5,35 @@ metadata:
   namespace: rook-ceph
 spec:
   cephVersion:
-    image: quay.io/ceph/ceph:v19.2.8
+    image: quay.io/ceph/ceph:v21.2.2
   dataDirHostPath: /var/lib/rook
   # Upgrades: the media pool has a single copy, so Ceph never calls an OSD "ok to
   # stop" and Rook would skip them all. Continue anyway, but only start an OSD
   # when every PG is clean, so the two-copy pools always keep a live copy.
   continueUpgradeAfterChecksEvenIfNotHealthy: true
   upgradeOSDRequiresHealthyPGs: true
+  # Renews the keys of Ceph's own daemons with the aes256k type (CVE-2025-30156).
+  # Raise keyGeneration to renew them again; the toolbox then needs a restart.
+  # Clients (VMs, Cinder, Glance, CSI, NFS) keep their aes keys, which stay valid.
+  security:
+    cephx:
+      daemon:
+        keyRotationPolicy: KeyGeneration
+        keyGeneration: 2
+  # Expected while those clients use aes keys. Unmute once they are renewed too.
+  healthCheck:
+    muteHealthWarning:
+      AUTH_INSECURE_CLIENT_KEY_TYPE:
+        policy: mute
+      AUTH_INSECURE_KEYS_ALLOWED:
+        policy: mute
+      AUTH_INSECURE_KEYS_CREATABLE:
+        policy: mute
+  # Ceph 21 raised this default to 200, which would split the pools into more
+  # PGs and rewrite much of the data on worn SSDs.
+  cephConfig:
+    global:
+      mon_target_pg_per_osd: "100"
   mon:
     count: 3
     allowMultiplePerNode: false
@@ -75,7 +97,7 @@ spec:
         cpu: 25m
         memory: 576Mi
       limits:
-        memory: 1Gi
+        memory: 2Gi
     osd:
       requests:
         cpu: 300m

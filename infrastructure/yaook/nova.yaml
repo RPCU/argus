@@ -119,6 +119,9 @@ spec:
           max_connections: 1337
           max_heap_table_size: 64M
           max_statement_time: 60
+          # Unused query cache off, small data: see glance.yaml.
+          query_cache_size: 0M
+          innodb_buffer_pool_size: 256M
       proxy:
         replicas: 1
         resources:
@@ -163,6 +166,9 @@ spec:
           wsrep_slave_threads: 3
         mysqld:
           max_statement_time: 60
+          # Unused query cache off, small data: see glance.yaml.
+          query_cache_size: 0M
+          innodb_buffer_pool_size: 256M
       proxy:
         replicas: 1
         resources:
@@ -207,6 +213,9 @@ spec:
           wsrep_slave_threads: 3
         mysqld:
           max_statement_time: 60
+          # Unused query cache off, small data: see glance.yaml.
+          query_cache_size: 0M
+          innodb_buffer_pool_size: 256M
       proxy:
         replicas: 1
         resources:
@@ -251,6 +260,9 @@ spec:
           max_connections: 1337
           max_heap_table_size: 64M
           max_statement_time: 60
+          # Unused query cache off, small data: see glance.yaml.
+          query_cache_size: 0M
+          innodb_buffer_pool_size: 256M
       proxy:
         replicas: 1
         resources:

@@ -106,25 +106,34 @@ spec:
         # Deleting the Machine is the ONLY action that removes the Node object,
         # which is what finally releases those Pods. Hence: remediate.
         #
-        # `unhealthyLessThanOrEqualTo: 40%` is the blast-radius guard — if more
-        # than 40% of the workers are unhealthy at once the cause is systemic
-        # (hypervisor down, network partition) and mass-deleting Machines would
-        # amplify the outage, so remediation is suppressed and a human decides.
+        # One worker at a time: with two unhealthy the cause is systemic (API down,
+        # network partition) and deleting Machines would make it worse. Was 40%,
+        # which never fired in our groups of one or two.
+        #
+        # NO REBUILD LOOP (2026-12-25). Cluster API has no retry limit for
+        # workers, so only a worker that WORKED and then went silent is replaced:
+        #   * never joined: startup timeout off;
+        #   * joined but not Ready (Ready=False: CNI, disk, kubelet): not matched,
+        #     only Unknown is, i.e. the kubelet stopped reporting;
+        #   * a replacement that dies too: not touched during its first 24h
+        #     (BootstrapConfigReady is set once, seconds after creation).
+        # So at most one rebuild per worker and per day. 10 minutes leaves room
+        # for a reboot or an in-place OpenStack refresh (~3 min). For longer work
+        # on a hypervisor, annotate its Machines cluster.x-k8s.io/skip-remediation.
         # ---------------------------------------------------------------------
         healthCheck:
           checks:
-            nodeStartupTimeoutSeconds: 1200
-            unhealthyNodeConditions:
-              - type: Ready
-                status: Unknown
-                timeoutSeconds: 300
-              - type: Ready
-                status: "False"
-                timeoutSeconds: 300
+            # 0 = off: a new VM that never joins is left for a human.
+            nodeStartupTimeoutSeconds: 0
+            unhealthyExpressions:
+              - expression: >-
+                  node.has_condition_since("Ready", "Unknown", "10m") &&
+                  machine.has_condition_since("BootstrapConfigReady", "True", "24h")
+                message: Silent for 10 minutes, and older than a day.
           remediation:
             maxInFlight: 1
             triggerIf:
-              unhealthyLessThanOrEqualTo: 40%
+              unhealthyLessThanOrEqualTo: 1
 
   # ---------------------------------------------------------------------------
   # Variables — the knobs a Cluster CR sets to customise a deployment.

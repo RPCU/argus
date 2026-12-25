@@ -1,0 +1,15 @@
+# Who gets the room first when a node is lost. Everything else stays at 0, and
+# system-*-critical (2 billion) stays above both.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: rpcu-platform
+value: 1000000
+description: What the other apps need to run or be reached (API servers, gateways, Vault, login).
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: rpcu-low
+value: -1000
+description: Dev and test. First to make room.

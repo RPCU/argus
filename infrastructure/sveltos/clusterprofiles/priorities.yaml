@@ -1,0 +1,42 @@
+# Pod priorities on every workload cluster. Flux takeover of the SAME base mgmt
+# uses, ./infrastructure/priorities.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: priorities
+  namespace: projectsveltos
+spec:
+  syncMode: ContinuousWithDriftDetection
+  dependsOn:
+    - flux-instance
+  clusterSelector:
+    matchLabels:
+      type: workload
+      sveltos.argus.rpcu.io/openstack-integration: enabled
+  policyRefs:
+    - name: priorities-flux-kustomization
+      namespace: projectsveltos
+      kind: ConfigMap
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: priorities-flux-kustomization
+  namespace: projectsveltos
+data:
+  priorities-flux-kustomization.yaml: |
+    apiVersion: kustomize.toolkit.fluxcd.io/v1
+    kind: Kustomization
+    metadata:
+      name: priorities
+      namespace: flux-system
+    spec:
+      interval: 30m
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+      path: ./infrastructure/priorities
+      prune: true
+      wait: true
+      timeout: 5m

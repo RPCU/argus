@@ -1,0 +1,60 @@
+# Gives pods their PriorityClass when they are created, by namespace or label
+# (2026-12-25). Running pods get it at their next restart. A policy, not a field
+# in each manifest: the Kamaji control plane template has no such field, and most
+# of these are upstream charts.
+#
+# A pod that names a class itself keeps it. `priority` is set along with the
+# class because the API server has already computed it (0) at this point and
+# rejects a mismatch: keep the numbers equal to priorityclasses.yaml.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: rpcu-priorities
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  variables:
+    - name: labels
+      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+    - name: low
+      # The test cluster's control plane, and the dev and staging apps.
+      expression: >-
+        variables.labels[?"kamaji.clastix.io/name"].orValue("") == "kcp-3efd920c-bb1e-4aaf-b518-c2529f29ce2a" ||
+        request.namespace.matches("^dp-.*-(development|staging)-")
+    - name: platform
+      expression: >-
+        variables.labels[?"app.kubernetes.io/name"].orValue("") == "oauth2-proxy" ||
+        request.namespace in [
+          "kamaji-system", "kamaji-tenants", "mgmt",
+          "kgateway-system", "cert-manager", "external-secrets",
+          "external-dns", "internal-dns", "cnpg-system", "registry",
+          "vault", "vault-unseal-controller-system",
+          "flux-system", "projectsveltos", "orc-system"
+        ] ||
+        request.namespace.matches("^cap[io]-.*system$")
+  matchConditions:
+    - name: no-class-yet
+      expression: >-
+        !has(object.spec.priorityClassName) || object.spec.priorityClassName == ""
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          variables.low
+            ? Object{spec: Object.spec{priorityClassName: "rpcu-low", priority: -1000}}
+            : variables.platform
+              ? Object{spec: Object.spec{priorityClassName: "rpcu-platform", priority: 1000000}}
+              : Object{}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: rpcu-priorities
+spec:
+  policyName: rpcu-priorities

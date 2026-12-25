@@ -8,12 +8,27 @@ host() {
   nsenter -t 1 -m -- "/run/current-system/sw/bin/$command" "$@"
 }
 
+# 256 MiB at a time: trimming a whole volume at once slowed Ceph enough for
+# controllers to lose their leader election (etcd is on Ceph too).
+step=268435456
 trim() {
-  host findmnt -rno TARGET,FSTYPE |
-    awk '/kubernetes\.io~csi\/[^ ]*\/mount / && ($2 == "ext4" || $2 == "xfs") { print $1 }' |
-    while read -r mount; do
-      host fstrim -v "$mount" </dev/null || echo "failed: $mount"
-      sleep "${PAUSE_SECONDS:-30}"
+  host findmnt -brno TARGET,FSTYPE,SIZE |
+    awk '/kubernetes\.io~csi\/[^ ]*\/mount / && ($2 == "ext4" || $2 == "xfs") { print $1, $3 }' |
+    while read -r mount size; do
+      offset=0
+      total=0
+      while [ "$offset" -lt "$size" ]; do
+        if ! out=$(host fstrim -v -m 1M -o "$offset" -l "$step" "$mount" </dev/null 2>&1); then
+          echo "failed: $out"
+          break
+        fi
+        bytes=$(echo "$out" | sed -n 's/.*(\([0-9]*\) bytes).*/\1/p')
+        total=$((total + ${bytes:-0}))
+        offset=$((offset + step))
+        # Longer after real work than over empty or already trimmed space.
+        if [ "${bytes:-0}" -gt 0 ]; then sleep 2; else sleep 0.1; fi
+      done
+      echo "$((total / 1048576)) MiB trimmed: $mount"
     done
   echo "done"
 }

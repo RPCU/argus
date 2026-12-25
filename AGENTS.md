@@ -1501,7 +1501,8 @@ CreateReplace` with no cert-manager dependency (self-signed webhook certs), so
   (Sveltos `volume-trim`). Ceph keeps the blocks of deleted files until an
   `fstrim`: on 2026-12-25 Jellyfin's 40Gi cache held 0.2 GB and used 39 GB, ~150 GB
   in all clusters. DaemonSet `kube-system/volume-trim`, privileged, runs the host's
-  fstrim on each CSI ext4/xfs mount, one at a time, Sundays 06:00-12:00 UTC (slot =
+  fstrim on each CSI ext4/xfs mount, one at a time in 256 MiB steps (a whole volume at
+  once slows Ceph enough to break leader elections), Sundays 06:00-12:00 UTC (slot =
   hash of the node name). Volumes no pod mounts are not trimmed. Now:
   `kubectl -n kube-system exec <pod> -- sh /scripts/trim.sh now`.
 - **Ballast (request right-sizing)** — `infrastructure/ballast/`, on mgmt + openstack

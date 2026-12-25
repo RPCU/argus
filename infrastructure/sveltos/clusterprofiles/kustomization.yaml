@@ -21,6 +21,7 @@ resources:
   - descheduler.yaml
   - ballast.yaml
   - volume-trim.yaml
+  - priorities.yaml
   - monitoring.yaml
   - openchoreo-data-plane.yaml
   - openchoreo-control-plane.yaml

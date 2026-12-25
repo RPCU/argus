@@ -32,6 +32,7 @@ resources:
   - descheduler.yaml
   - ballast.yaml
   - volume-trim.yaml
+  - priorities.yaml
   - chihiro.yaml
   - openchoreo-data-plane.yaml
   - vault.yaml

@@ -141,6 +141,11 @@ data:
                   prometheusSpec:
                     externalLabels:
                       cluster: {{ .Cluster.metadata.name }}
+                    # The base is sized for openstack, the busiest. Production
+                    # peaks at 673Mi (2026-12); the limit stays the base's.
+                    resources:
+                      requests:
+                        memory: 800Mi
                     remoteWrite:
                       - url: https://mimir.mgmt.rpcu.lan/api/v1/push
                         tlsConfig:

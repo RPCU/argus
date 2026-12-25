@@ -17,4 +17,5 @@ resources:
   - yaook-operator.yaml
   - yaook-rabbitmq-probes.yaml
   - ballast.yaml
+  - volume-trim.yaml
   - fluxcd/

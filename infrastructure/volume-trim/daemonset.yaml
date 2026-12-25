@@ -1,0 +1,49 @@
+# Root on the node, as fstrim needs: the host's own fstrim, in its mount
+# namespace. No API access.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: volume-trim
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: volume-trim
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: volume-trim
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: volume-trim
+    spec:
+      automountServiceAccountToken: false
+      hostPID: true
+      terminationGracePeriodSeconds: 5
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: trim
+          image: docker.io/library/busybox:1.37
+          command: ["/bin/sh", "/scripts/trim.sh"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 1m
+              memory: 4Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            privileged: true
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: volume-trim

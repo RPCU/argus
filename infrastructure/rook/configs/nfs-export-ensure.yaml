@@ -9,6 +9,8 @@
 #      export), Linux 6.x+ clients get EREMOTEIO on statx()/opendir() for
 #      NON-ROOT users, breaking Jellyfin/Radarr/Sonarr library scans.
 #
+#   3. creates /single, the root of StorageClass ceph-cephfs-single.
+#
 # The job is a no-op when the export matches (checks before applying), so the
 # hourly schedule causes no ganesha export reloads in steady state.
 #
@@ -94,6 +96,23 @@ spec:
                   else
                     echo "export /rpcu-fs up-to-date (security_label=false)"
                   fi
+
+                  # Root folder of StorageClass ceph-cephfs-single: files
+                  # created under it go to the single-copy pool.
+                  python3 - <<'EOF'
+                  import cephfs
+                  fs = cephfs.LibCephFS(conffile="/etc/ceph/ceph.conf")
+                  # Not root here: without this it may not write.
+                  fs.conf_set("client_permissions", "false")
+                  fs.mount(filesystem_name=b"rpcu-fs")
+                  try:
+                      fs.mkdir("/single", 0o777)
+                  except cephfs.ObjectExists:
+                      pass
+                  fs.setxattr("/single", "ceph.dir.layout.pool", b"rpcu-fs-single", 0)
+                  fs.unmount()
+                  print("/single uses rpcu-fs-single")
+                  EOF
               securityContext:
                 runAsNonRoot: true
                 runAsUser: 2016

@@ -40,7 +40,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: openstack-exporter
-          image: ghcr.io/openstack-exporter/openstack-exporter:1.6.0
+          image: ghcr.io/openstack-exporter/openstack-exporter:1.7.0
           workingDir: /tmp
           args:
             - "--os-client-config=/etc/openstack/clouds.yaml"

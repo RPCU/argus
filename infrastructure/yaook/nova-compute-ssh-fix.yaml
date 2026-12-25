@@ -105,7 +105,7 @@ spec:
             # The loop below runs in THIS container; the sed/grep that edit the
             # ssh_config run INSIDE each nova-compute pod via `kubectl exec`.
             - name: ssh-fix
-              image: docker.io/alpine/k8s:1.36.1
+              image: docker.io/alpine/k8s:1.38.0
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh

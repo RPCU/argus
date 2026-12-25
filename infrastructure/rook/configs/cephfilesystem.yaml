@@ -61,6 +61,8 @@ spec:
       deviceClass: nvme
       parameters:
         pg_autoscale_mode: "on"
+        # It started with 1 PG: all of a copy-1 pool on a single OSD.
+        pg_num_min: "64"
   # Do not delete the pools if the CephFilesystem CR is removed — protects data.
   preserveFilesystemOnDelete: true
   # MDS daemons. activeCount: 1 with a standby-replay hot standby for failover.

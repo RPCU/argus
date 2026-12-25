@@ -34,6 +34,11 @@ resources:
 kamaji-etcd:
   deploy: true
   clusterDomain: "mgmt.local"
+  # Newer than the chart's default. Keep etcd-snapshot.yaml on the same version,
+  # and go up one minor version at a time.
+  image:
+    # renovate: datasource=docker depName=quay.io/coreos/etcd
+    tag: v3.7.5
   # The `default` DataStore CR the tenant control planes bind to. Matches the
   # parent chart's `defaultDatastoreName`. NOTE: this object gets a kamaji
   # finalizer, so tearing the HelmRelease down leaves it stuck Terminating

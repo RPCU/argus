@@ -6,6 +6,11 @@ secretGenerator:
     options:
       disableNameSuffixHash: true
 configMapGenerator:
+  - name: nova-scheduler-load
+    files:
+      - nova-scheduler/rpcu_load.py
+    options:
+      disableNameSuffixHash: true
   - name: horizon-settings
     files:
       - _30_fast_yaml.py
@@ -29,6 +34,7 @@ resources:
   - nova-compute-ssh-fix.yaml
   - nova-placement-reservation.yaml
   - wsgi-processes-policy.yaml
+  - nova-scheduler-policy.yaml
   - cinder.yaml
   - horizon.yaml
   - octavia.yaml

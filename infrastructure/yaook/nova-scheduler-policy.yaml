@@ -1,0 +1,70 @@
+# Mounts nova-scheduler/rpcu_load.py into the nova-scheduler pods (2026-12-25).
+#
+# Nova loads every weigher found in its weights folder, so the file needs no
+# nova.conf entry: without it (policy broken, ConfigMap missing) the scheduler
+# starts and places VMs as before. Like wsgi-processes-policy.yaml, this has to
+# patch the PODS at CREATE: the operator owns the StatefulSet.
+#
+# A changed file reaches the scheduler at its next restart:
+#   kubectl -n yaook delete pod nova-scheduler-0   (then -1)
+# Check: kubectl -n yaook logs nova-scheduler-0 | grep "real room"
+# After a yaook or Nova release change, check that the Python path still exists.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: yaook-nova-scheduler-load
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: nova-scheduler
+      expression: >-
+        has(object.metadata.labels) &&
+        object.metadata.labels[?"state.yaook.cloud/component"].orValue("") == "nova_scheduler_sfs"
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              volumes: [
+                Object.spec.volumes{
+                  name: "rpcu-load",
+                  configMap: Object.spec.volumes.configMap{
+                    name: "nova-scheduler-load",
+                    optional: true
+                  }
+                }
+              ],
+              containers: [
+                Object.spec.containers{
+                  name: "nova-scheduler",
+                  volumeMounts: [
+                    Object.spec.containers.volumeMounts{
+                      name: "rpcu-load",
+                      mountPath: "/usr/local/lib/python3.10/site-packages/nova/scheduler/weights/rpcu_load.py",
+                      subPath: "rpcu_load.py",
+                      readOnly: true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: yaook-nova-scheduler-load
+spec:
+  policyName: yaook-nova-scheduler-load
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: yaook

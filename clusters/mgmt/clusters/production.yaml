@@ -34,7 +34,7 @@ spec:
   topology:
     classRef:
       name: openstack-kamaji
-    version: v1.37.2
+    version: v1.37.4
     controlPlane:
       # 2 (2026-12-23, was 1): the Kamaji tenant control plane (apiserver,
       # controller-manager, scheduler) ran as ONE pod on one mgmt worker, so
@@ -79,7 +79,7 @@ spec:
       - name: externalNetworkId
         value: 1cfd69da-057c-4748-a0d4-de5b0ca77db2
       - name: imageName
-        value: hephaestus-kaas-2-26.05-v1.37.2
+        value: hephaestus-kaas-26.05-v1.37.4
       - name: managedSubnetCIDR
         value: 192.168.8.0/24
       - name: dataStoreName

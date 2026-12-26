@@ -24,27 +24,111 @@ spec:
           name: rook-csi-operator-image-set-configmap
         nodePlugin:
           priorityClassName: system-node-critical
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              memory: 512Mi
         controllerPlugin:
           priorityClassName: system-cluster-critical
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              memory: 512Mi
     drivers:
       rbd:
         enabled: true
         name: rook-ceph.rbd.csi.ceph.com
+        # Per container (a plain requests/limits map is silently ignored). They
+        # use under 60Mi; the chart reserves 640Mi per Pod.
+        nodePlugin:
+          resources:
+            plugin:
+              requests:
+                cpu: 50m
+                memory: 96Mi
+              limits:
+                memory: 1Gi
+            registrar:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 256Mi
+        controllerPlugin:
+          resources:
+            plugin:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 1Gi
+            provisioner:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            attacher:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            resizer:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            snapshotter:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
       cephfs:
         enabled: true
         name: rook-ceph.cephfs.csi.ceph.com
+        # Per container (a plain requests/limits map is silently ignored). They
+        # use under 60Mi; the chart reserves 640Mi per Pod.
+        nodePlugin:
+          resources:
+            plugin:
+              requests:
+                cpu: 50m
+                memory: 96Mi
+              limits:
+                memory: 1Gi
+            registrar:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 256Mi
+        controllerPlugin:
+          resources:
+            plugin:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 1Gi
+            provisioner:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            attacher:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            resizer:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            snapshotter:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
       nfs:
         enabled: false
         name: rook-ceph.nfs.csi.ceph.com

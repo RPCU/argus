@@ -1,0 +1,25 @@
+# Nothing in; out only to DNS and to the clusters' API servers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: terminals
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    # Floating IPs: mgmt, production, and the Kamaji proxy (platform, test).
+    - to:
+        - ipBlock:
+            cidr: 172.16.255.0/24
+      ports:
+        - { protocol: TCP, port: 6443 }

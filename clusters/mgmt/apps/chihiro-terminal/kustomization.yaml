@@ -1,0 +1,5 @@
+namespace: chihiro-terminal
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - rbac.yaml

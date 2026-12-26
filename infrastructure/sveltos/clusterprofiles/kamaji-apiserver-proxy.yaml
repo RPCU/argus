@@ -133,6 +133,23 @@ data:
           # NotReady during bootstrap.
           tolerations:
             - operator: Exists
+          # Caddy sends every request over one kept HTTP/2 connection and never
+          # checks it. When that connection died (production node replaced,
+          # 2026-12-26) all API calls on the node hung for ~15 min. Give up after
+          # 6 resends, about 25s; Caddy then reconnects. Only applies to this
+          # pod's network.
+          initContainers:
+            - name: drop-dead-connections
+              image: docker.io/library/busybox:1.38
+              command: ["sysctl", "-w", "net.ipv4.tcp_retries2=6"]
+              securityContext:
+                privileged: true
+              resources:
+                requests:
+                  cpu: 5m
+                  memory: 8Mi
+                limits:
+                  memory: 32Mi
           containers:
             - name: caddy
               image: docker.io/library/caddy:2.11-alpine

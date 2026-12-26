@@ -38,6 +38,16 @@ spec:
               # kamaji-etcd moving onto local disk. 30 GB hit DiskPressure.
               - name: workerFlavor
                 value: cis-xlarge-100
+        # One VM per hypervisor (2026-12-26): control plane on lucy, md-0 on
+        # makise, this one on quinn, which only has 8 GB left. Losing any
+        # server then leaves 2 of 3 members of Vault and kamaji-etcd.
+        - class: default-worker
+          name: md-small
+          replicas: 1
+          variables:
+            overrides:
+              - name: workerFlavor
+                value: large
     variables:
       # Spread every VM across hypervisors (soft-anti-affinity server group
       # capi-mgmt, Sveltos capi-server-groups), so that losing one takes at

@@ -154,7 +154,7 @@ cluster-api-providers`). The capi-janitor-openstack operator; purges dangling
 - `chihiro.yaml`, second Kustomization `chihiro-terminal`
   (`./clusters/mgmt/apps/chihiro-terminal`) — where chihiro's browser terminals
   run, for both instances: `restricted` namespace, quota (10 pods),
-  NetworkPolicy (DNS and `172.16.255.0/24:6443` only), and a Role letting
+  NetworkPolicy (DNS, `172.16.255.0/24:6443` and mgmt's Kamaji API servers only), and a Role letting
   chihiro start/exec/delete pods there only. A cluster whose API is outside
   that range needs a rule. The binding names OpenChoreo's generated
   ServiceAccount.

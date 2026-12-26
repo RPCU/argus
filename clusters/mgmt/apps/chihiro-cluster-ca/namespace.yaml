@@ -1,0 +1,9 @@
+# One ConfigMap per cluster, "<namespace>.<name>", with its PUBLIC CA
+# certificate (Sveltos profile chihiro-cluster-ca). Chihiro reads them here so
+# it needs no access to Secrets: the "<cluster>-ca" ones also hold the CA's key.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chihiro-cluster-ca
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

@@ -151,6 +151,10 @@ cluster-api-providers`). The capi-janitor-openstack operator; purges dangling
   listed on the UI login page, 8h/12h TTL), `AuthBackendRole` `rpcu-admin` (bound
   claim `groups: rpcu-admin`, user claim `email`) and Policy `oidc-admin` (full admin).
   Root token and AppRoles are unaffected; rollback = delete the three objects.
+- `chihiro.yaml`, third Kustomization `chihiro-cluster-ca` — namespace holding
+  each cluster's PUBLIC CA as ConfigMap `<namespace>.<name>`, filled by the
+  Sveltos profile `chihiro-cluster-ca`. Chihiro gets its CAs there and must have
+  no access to Secrets (the `<cluster>-ca` ones also hold the private key).
 - `chihiro.yaml`, second Kustomization `chihiro-terminal`
   (`./clusters/mgmt/apps/chihiro-terminal`) — where chihiro's browser terminals
   run, for both instances: `restricted` namespace, quota (10 pods),

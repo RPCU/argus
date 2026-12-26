@@ -1,0 +1,49 @@
+# Publishes each CAPI Cluster's PUBLIC CA certificate, LOCALLY on mgmt
+# (deploymentType: Local), as the ConfigMap "<namespace>.<name>" in the
+# namespace chihiro-cluster-ca (clusters/mgmt/apps/chihiro-cluster-ca). Chihiro
+# puts it in the kubeconfigs it generates without being able to read Secrets.
+# Only tls.crt may ever be copied: the same Secret holds the CA's private key.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: chihiro-cluster-ca
+spec:
+  syncMode: Continuous
+  clusterSelector:
+    matchExpressions:
+      - key: type
+        operator: In
+        values: ["workload", "mgmt"]
+      # CAPI Clusters only, not the chart's SveltosCluster mgmt/mgmt.
+      - key: cluster.x-k8s.io/cluster-name
+        operator: Exists
+  templateResourceRefs:
+    - resource:
+        apiVersion: v1
+        kind: Secret
+        name: "{{ .Cluster.metadata.name }}-ca"
+        namespace: "{{ .Cluster.metadata.namespace }}"
+      identifier: ClusterCA
+  policyRefs:
+    - kind: ConfigMap
+      name: chihiro-cluster-ca
+      namespace: projectsveltos
+      deploymentType: Local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chihiro-cluster-ca
+  namespace: projectsveltos
+  annotations:
+    projectsveltos.io/template: "true"
+data:
+  ca.yaml: |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: {{ .Cluster.metadata.namespace }}.{{ .Cluster.metadata.name }}
+      namespace: chihiro-cluster-ca
+    data:
+      ca.crt: |
+        {{- index (getResource "ClusterCA").data "tls.crt" | b64dec | nindent 8 }}

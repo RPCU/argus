@@ -19,6 +19,7 @@ resources:
   - kamaji-apiserver-proxy.yaml
   - kamaji-apiserver-proxy-certs.yaml
   - capi-server-groups.yaml
+  - chihiro-cluster-ca.yaml
   - descheduler.yaml
   - ballast.yaml
   - volume-trim.yaml

@@ -1,0 +1,296 @@
+# Disk health alert rules (SMART), hypervisors only.
+#
+# Grafana-MANAGED alerts, same delivery rationale as rules-node.yaml. Metrics
+# from infrastructure/smartctl-exporter (openstack cluster).
+#
+# Hetzner replaces a disk that shows errors, not one that is only past its rated
+# writes. So the wear level (percentage_used) never alerts, nor does the
+# "reliability degraded" bit (4) of critical_warning, which wear alone sets.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: disk-health
+  namespace: monitoring
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana-central"
+  folderRef: alerts
+  interval: 5m
+  rules:
+    # Data the disk could not read back. Any at all is a defect.
+    - uid: argus-disk-media-errors
+      title: DiskMediaErrors
+      condition: C
+      for: "10m"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: critical
+        component: disk-health
+      annotations:
+        summary: "Disk {{ $labels.device }} on {{ $labels.node }} has unreadable data"
+        description: '{{ $labels.device }} on {{ $labels.node }} reports {{ printf "%.0f" $values.B.Value }} media errors: data it could not read back. This is a defect: ask Hetzner to replace it, with the SMART log.'
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 900
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: max by (cluster, node, device) (smartctl_device_media_errors)
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    # Spare blocks replace worn ones; the disk fails soon after they run out.
+    - uid: argus-disk-spare-low
+      title: DiskSpareLow
+      condition: C
+      for: "10m"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: critical
+        component: disk-health
+      annotations:
+        summary: "Disk {{ $labels.device }} on {{ $labels.node }} is running out of spare blocks"
+        description: '{{ $labels.device }} on {{ $labels.node }} has used up nearly all its spare blocks ({{ printf "%.0f" $values.B.Value }} points above its limit). It fails soon after: ask Hetzner to replace it, with the SMART log.'
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 900
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: min by (cluster, node, device) (smartctl_device_available_spare - smartctl_device_available_spare_threshold)
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: lt
+                  params:
+                    - 10
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    # Everything the disk itself calls critical, except bit 4 (see the top).
+    - uid: argus-disk-critical-warning
+      title: DiskCriticalWarning
+      condition: C
+      for: "10m"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: critical
+        component: disk-health
+      annotations:
+        summary: "Disk {{ $labels.device }} on {{ $labels.node }} reports a critical problem"
+        description: '{{ $labels.device }} on {{ $labels.node }} reports SMART critical warning {{ printf "%.0f" $values.B.Value }} (1: spare blocks, 2: temperature, 8: read-only, 16: power-loss backup). 8 means it no longer accepts writes.'
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 900
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: max by (cluster, node, device) (smartctl_device_critical_warning % 4 + 8 * floor(smartctl_device_critical_warning / 8))
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C
+
+    # The checks above say nothing when the data is missing.
+    - uid: argus-disk-health-missing
+      title: DiskHealthUnknown
+      condition: C
+      for: "1h"
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+        component: disk-health
+      annotations:
+        summary: "No disk health from {{ $labels.node }}"
+        description: "The SMART data of {{ $labels.node }} has been missing for an hour: a failing disk there would go unnoticed. Check the smartctl-exporter Pod in ns monitoring."
+      data:
+        - refId: A
+          relativeTimeRange:
+            from: 900
+            to: 0
+          datasourceUid: Mimir
+          model:
+            datasource:
+              type: prometheus
+              uid: Mimir
+            editorMode: code
+            expr: count by (cluster, node) (kube_node_info{cluster="openstack"}) - (count by (cluster, node) (count by (cluster, node) (smartctl_device_media_errors)) or 0 * count by (cluster, node) (kube_node_info{cluster="openstack"}))
+            instant: true
+            range: false
+            intervalMs: 1000
+            maxDataPoints: 43200
+            legendFormat: __auto
+            refId: A
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: A
+            reducer: last
+            type: reduce
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: B
+        - refId: C
+          datasourceUid: __expr__
+          model:
+            datasource:
+              type: __expr__
+              uid: __expr__
+            expression: B
+            type: threshold
+            conditions:
+              - evaluator:
+                  type: gt
+                  params:
+                    - 0
+                operator:
+                  type: and
+                query:
+                  params:
+                    - C
+                reducer:
+                  type: last
+                  params: []
+                type: query
+            intervalMs: 1000
+            maxDataPoints: 43200
+            refId: C

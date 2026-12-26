@@ -13,6 +13,7 @@ resources:
   - rook.yaml
   - monitoring.yaml
   - openstack-exporter.yaml
+  - smartctl-exporter.yaml
   - golinky.yaml
   - yaook-operator.yaml
   - yaook-rabbitmq-probes.yaml

@@ -10,6 +10,7 @@ resources:
   - rules-storage.yaml
   - rules-pods.yaml
   - rules-openstack.yaml
+  - rules-disk-health.yaml
   - rules-diskio.yaml
   - rules-flux.yaml
   - rules-certmanager.yaml

@@ -280,6 +280,16 @@ spec:
             `capi-<cluster>` (created by the Sveltos `capi-server-groups`
             profile) so nova spreads them across hypervisors. Flipping it rolls
             every worker.
+    - name: controlPlaneServerGroup
+      required: false
+      schema:
+        openAPIV3Schema:
+          type: boolean
+          default: false
+          description: >-
+            Put the control-plane VMs in that same server group, so workers also
+            stay off their hypervisor. Only for a cluster that already exists:
+            the group is created once the control plane is up.
 
   # ---------------------------------------------------------------------------
   # Patches — inject the variables above into the immutable base templates.
@@ -299,6 +309,22 @@ spec:
               machineDeploymentClass:
                 names:
                   - default-worker
+          jsonPatches:
+            - op: add
+              path: /spec/template/spec/serverGroup
+              valueFrom:
+                template: |
+                  filter:
+                    name: capi-{{ .builtin.cluster.name }}
+
+    - name: controlPlaneServerGroup
+      enabledIf: "{{ if .controlPlaneServerGroup }}true{{ end }}"
+      definitions:
+        - selector:
+            apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+            kind: OpenStackMachineTemplate
+            matchResources:
+              controlPlane: true
           jsonPatches:
             - op: add
               path: /spec/template/spec/serverGroup

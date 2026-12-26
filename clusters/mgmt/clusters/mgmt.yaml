@@ -17,7 +17,7 @@ spec:
   topology:
     classRef:
       name: openstack-default
-    version: v1.37.2
+    version: v1.37.4
     controlPlane:
       replicas: 1
       # Force the KCP to replace its machine: the topology controller patched
@@ -39,10 +39,12 @@ spec:
               - name: workerFlavor
                 value: cis-xlarge-100
     variables:
-      # Spread workers across hypervisors (soft-anti-affinity server group
-      # capi-mgmt, Sveltos capi-server-groups). Workers only — the kubeadm
-      # control plane is not touched.
+      # Spread every VM across hypervisors (soft-anti-affinity server group
+      # capi-mgmt, Sveltos capi-server-groups), so that losing one takes at
+      # most one member of Vault and of kamaji-etcd (production's API).
       - name: workerServerGroup
+        value: true
+      - name: controlPlaneServerGroup
         value: true
       - name: identityRef
         value:
@@ -53,7 +55,7 @@ spec:
       - name: managedSubnetCIDR
         value: 192.168.1.0/24
       - name: imageName
-        value: hephaestus-kaas-2-26.05-v1.37.2
+        value: hephaestus-kaas-26.05-v1.37.4
       # 16 GB: on `large` (8 GB) the apiserver (~5 GB with the crossplane
       # CRDs) OOM-thrashed the VM during a worker rollout (2026-09-28).
       - name: controlPlaneFlavor

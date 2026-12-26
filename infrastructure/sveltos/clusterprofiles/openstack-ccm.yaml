@@ -81,6 +81,12 @@ data:
         create-monitor=true
         lb-provider=ovn
         lb-method=SOURCE_IP_PORT
+
+        # Read by the Cinder CSI driver only. Our VMs have 32 PCI slots and each
+        # disk takes one: the 25th fails with "No more available PCI slots".
+        # Restart the openstack-cinder-csi-nodeplugin DaemonSet after a change.
+        [BlockStorage]
+        node-volume-attach-limit=24
       clouds.yaml: |
         clouds:
           openstack:

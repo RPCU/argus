@@ -19,3 +19,18 @@ spec:
     # chihiro's oidc.yaml ESO remaps the Crossplane-written connection secret
     # (chihiro-oidc-conn) into chihiro-oidc; crossplane-resources owns that Oidc.
     - name: crossplane-resources
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: chihiro-terminal
+  namespace: flux-system
+spec:
+  interval: 30m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  path: ./clusters/mgmt/apps/chihiro-terminal
+  prune: true
+  timeout: 5m

@@ -1,0 +1,20 @@
+# Chihiro's browser terminals: one throwaway pod per session, for both the mgmt
+# and the public instance. Each pod only holds the user's own OIDC token.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chihiro-terminal
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: terminals
+spec:
+  hard:
+    pods: "10"
+    requests.memory: 1Gi
+    limits.memory: 6Gi
+    services: "0"
+    persistentvolumeclaims: "0"

@@ -1177,6 +1177,11 @@ service => refusing to override"`. `cilium-dbg lrp list` STILL shows the mapping
   namespace is gone. Verify: `cilium-dbg service list | grep LocalRedirect` shows
   `10.107.0.1:443 LocalRedirect 1 => <node-local Caddy>:6443 (active)` on every
   node. Do NOT revert to addressMatcher or a separate namespace.
+- **Tenant API calls hang after production nodes are replaced** (2026-12-26): the
+  `kamaji-apiserver-proxy` Caddy (and Vault, for platform logins) kept using a dead
+  HTTP/2 connection for ~15 min; TCP accepts, requests time out, pods on that node
+  crash-loop. The proxy now drops it after ~25s (`tcp_retries2=6` init container).
+  Vault has no such fix: `vault-backend` on platform recovers by itself.
 
 ### Ceph
 

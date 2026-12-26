@@ -10,6 +10,7 @@ metadata:
     type: workload
     sveltos.argus.rpcu.io/csi-driver-nfs: enabled
     sveltos.argus.rpcu.io/dragonfly: enabled
+    sveltos.argus.rpcu.io/kro: enabled
     sveltos.argus.rpcu.io/descheduler: enabled
     sveltos.argus.rpcu.io/ballast: enabled
     sveltos.argus.rpcu.io/external-dns: enabled

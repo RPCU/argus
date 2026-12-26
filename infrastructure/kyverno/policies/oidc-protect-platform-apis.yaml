@@ -1,6 +1,7 @@
 # Deny OIDC humans writes to the APIs that run the platform or its
-# guardrails: Sveltos, Kyverno (policies, reports), admission webhooks,
-# API aggregation and flow control. oidc-cluster-admin already has no write
+# guardrails: Sveltos, Kyverno (policies, reports), kro (a
+# ResourceGraphDefinition creates objects with kro's own rights), admission
+# webhooks, API aggregation and flow control. oidc-cluster-admin already has no write
 # on the built-in ones; this also covers the CRD-based ones (Sveltos,
 # Kyverno), which the per-CRD role generator skips anyway.
 # Note: the API server exempts Validating/MutatingAdmissionPolicy objects
@@ -32,6 +33,8 @@ spec:
           - reports.kyverno.io
           - wgpolicyk8s.io
           - openreports.io
+          - kro.run
+          - internal.kro.run
           - admissionregistration.k8s.io
           - apiregistration.k8s.io
           - flowcontrol.apiserver.k8s.io

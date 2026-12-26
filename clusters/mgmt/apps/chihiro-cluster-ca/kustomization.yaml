@@ -1,0 +1,4 @@
+namespace: chihiro-cluster-ca
+resources:
+  - namespace.yaml
+  - rbac.yaml

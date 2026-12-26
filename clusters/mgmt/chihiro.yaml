@@ -34,3 +34,18 @@ spec:
   path: ./clusters/mgmt/apps/chihiro-terminal
   prune: true
   timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: chihiro-cluster-ca
+  namespace: flux-system
+spec:
+  interval: 30m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  path: ./clusters/mgmt/apps/chihiro-cluster-ca
+  prune: true
+  timeout: 5m

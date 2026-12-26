@@ -542,6 +542,11 @@ kyverno`) — CEL policies (`policies.kyverno.io/v1`; `ClusterPolicy` is removed
   Workload clusters: 24 disks per VM at most (`node-volume-attach-limit` in the shared
   `cloud.conf`, `sveltos/clusterprofiles/openstack-ccm.yaml`), so the scheduler avoids
   full workers. The driver reads it at start: restart its nodeplugin after a change.
+  **To raise it, at the next Kubernetes update**: use an image with `hw_disk_bus=scsi`
+  (`hephaestus-kaas-26.05-v1.37.4` or newer; check with `openstack image show`). Its VMs
+  put all disks on one virtio-scsi controller (31 tested). Once **every** worker of every
+  workload cluster comes from such an image, set the limit to 60. Not before: the setting
+  is shared, and an older VM still stops at 24.
 - **external-snapshotter/** (v8.6.0) — `crds/` + `controller/` remote bases
   (`?ref=v8.6.0`), ns kube-system. Split so CRDs reconcile first.
 - **external-dns/** (chart v1.21.1 / app v0.21.0, mgmt only) — inovex Designate

@@ -164,8 +164,8 @@ cluster-api-providers`). The capi-janitor-openstack operator; purges dangling
   ServiceAccount.
 - `chihiro.yaml` — chihiro's **argus-owned support objects**
   (`./clusters/mgmt/apps/chihiro`); **chihiro itself is deployed by hestia /
-  OpenChoreo**: env `production` on mgmt (`chihiro.mgmt.rpcu.lan` + LB
-  `172.16.255.11`) and env `public` on the production cluster
+  OpenChoreo**: env `production` on mgmt
+  (`chihiro.mgmt.rpcu.lan`) and env `public` on the production cluster
   (`chihiro.rpcu.io`). Its form config (`cluster.template` with the
   `sveltos.argus.rpcu.io/*` labels and `capo-version` annotation) now lives in
   hestia's `openchoreo/namespaces/rpcu/projects/testing/chihiro.yaml`. What stays

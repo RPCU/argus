@@ -539,6 +539,9 @@ kyverno`) — CEL policies (`policies.kyverno.io/v1`; `ClusterPolicy` is removed
 - **openstack-cinder-csi/** (chart v2.35.0 / app v1.35.0) — StorageClasses
   `cinder-delete`/`cinder-rwx`. Shares the `cloud-config` secret;
   `secret.name: cloud-config`, `clusterID: "mgmt"`.
+  Workload clusters: 24 disks per VM at most (`node-volume-attach-limit` in the shared
+  `cloud.conf`, `sveltos/clusterprofiles/openstack-ccm.yaml`), so the scheduler avoids
+  full workers. The driver reads it at start: restart its nodeplugin after a change.
 - **external-snapshotter/** (v8.6.0) — `crds/` + `controller/` remote bases
   (`?ref=v8.6.0`), ns kube-system. Split so CRDs reconcile first.
 - **external-dns/** (chart v1.21.1 / app v0.21.0, mgmt only) — inovex Designate

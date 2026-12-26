@@ -9,6 +9,8 @@
 # the equivalent bindings to opt-in WORKLOAD clusters; the mgmt cluster keeps
 # its own local bindings here.
 #
+# Only kube-admin gets access here. kube-user deliberately has none on mgmt.
+#
 # Harmless before OIDC is enabled on the mgmt kube-apiserver (the groups
 # simply never appear in any token).
 apiVersion: rbac.authorization.k8s.io/v1
@@ -23,16 +25,3 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
     name: kube-admin
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: oidc-kube-user
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: view
-subjects:
-  - apiGroup: rbac.authorization.k8s.io
-    kind: Group
-    name: kube-user

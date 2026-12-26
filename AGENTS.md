@@ -198,8 +198,8 @@ cluster-api-providers`). The capi-janitor-openstack operator; purges dangling
   openstack-cinder-csi. HA Vault (3-node Raft, no Consul); chart Ingress off,
   HTTPRoute at `vault.mgmt.rpcu.lan`; PVCs request `cinder-delete`. 3 replicas
   need 3 nodes (required podAntiAffinity).
-- `kubernetes-rbac.yaml` — bare Group RBAC (`kube-admin`→`cluster-admin`,
-  `kube-user`→`view`), matching the Zitadel `groupsClaim` bare names + empty
+- `kubernetes-rbac.yaml` — bare Group RBAC (`kube-admin`→`cluster-admin`;
+  `kube-user` deliberately has no access on mgmt), matching the Zitadel `groupsClaim` bare names + empty
   ClusterClass `groupsPrefix`. Harmless before OIDC.
 - `sveltos.yaml` — `./infrastructure/sveltos`, `prune: true`.
 - `monitoring.yaml` — kube-prometheus-stack (patched: Mimir remote_write

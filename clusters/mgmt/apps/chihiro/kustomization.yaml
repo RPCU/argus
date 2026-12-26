@@ -1,5 +1,5 @@
 # chihiro itself runs from hestia (OpenChoreo): env "production" on mgmt
-# (chihiro.mgmt.rpcu.lan + LB 172.16.255.11) and env "public" on the production
+# (chihiro.mgmt.rpcu.lan) and env "public" on the production
 # cluster (chihiro.rpcu.io). What stays here is what argus owns for it:
 #   - the chihiro-system namespace, target of the Crossplane Zitadel Oidc
 #     connection secret (clusters/mgmt/crossplane/zitadel/oidc-chihiro.yaml);

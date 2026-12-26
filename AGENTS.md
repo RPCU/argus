@@ -1268,9 +1268,15 @@ profile (deploymentType Local) renders an ORC `ServerGroup` `capi-<cluster>`
 production/platform=production, test=lab). ClusterClass variable
 `workerServerGroup: true` sets `serverGroup.filter.name` on the workers'
 OpenStackMachineTemplate. Default false (flipping it rolls every worker) —
-enable one Cluster at a time so surges fit the placement budget. Workers only:
-a kubeadm CP would need the group before Sveltos (which waits for the CP) can
-create it. No nova/yaook config needed (default filters + soft-anti-affinity
+enable one Cluster at a time so surges fit the placement budget. A kubeadm CP
+would need the group before Sveltos (which waits for the CP) can create it, so
+it has its own variable, `controlPlaneServerGroup`, for existing clusters (mgmt).
+**mgmt has one VM per hypervisor** (2026-12-26): control plane on lucy, `md-0`
+(16 GB) on makise, `md-small` (8 GB) on quinn, so losing any server keeps 2 of 3
+members of Vault and kamaji-etcd (production's API). Its workers are replaced
+without a surge VM, one after the other, or they would end up on lucy: some mgmt
+pods stay Pending for ~5 min during an upgrade. After one, check the hosts with
+`openstack server list --all-projects --long`. No nova/yaook config needed (default filters + soft-anti-affinity
 weigher). VCPU budgets are 16/16/12 so rollouts can surge.
 **Nova spreads by instance count, not free RAM** (nova.yaml
 `novaConfig.filter_scheduler`): the default RAM/CPU/disk weighers use absolute

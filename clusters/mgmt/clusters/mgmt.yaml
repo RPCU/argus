@@ -31,7 +31,15 @@ spec:
       machineDeployments:
         - class: default-worker
           name: md-0
-          replicas: 2
+          replicas: 1
+          # Replace in place: with a surge VM, the only server with room is lucy
+          # and the worker would end up there.
+          rollout:
+            strategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 0
+                maxUnavailable: 1
           variables:
             overrides:
               # 100 GB root disk (2026-12-23; was cis-xlarge-60): headroom for
@@ -44,6 +52,12 @@ spec:
         - class: default-worker
           name: md-small
           replicas: 1
+          rollout:
+            strategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 0
+                maxUnavailable: 1
           variables:
             overrides:
               - name: workerFlavor

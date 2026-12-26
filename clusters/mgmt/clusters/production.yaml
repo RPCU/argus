@@ -61,6 +61,11 @@ spec:
         # MachineTaintPropagation (CAPI 1.15, gate on).
         - class: default-worker
           name: etcd
+          metadata:
+            annotations:
+              # Left alone by the 1.37.4 update: a third worker replaces it right
+              # after, and its surge would take the room the big workers need.
+              topology.cluster.x-k8s.io/defer-upgrade: ""
           replicas: 1
           taints:
             - key: rpcu.io/etcd
@@ -71,6 +76,8 @@ spec:
             overrides:
               - name: workerFlavor
                 value: medium
+              - name: imageName
+                value: hephaestus-kaas-2-26.05-v1.37.2
     variables:
       - name: identityRef
         value:

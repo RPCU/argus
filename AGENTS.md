@@ -539,14 +539,12 @@ kyverno`) — CEL policies (`policies.kyverno.io/v1`; `ClusterPolicy` is removed
 - **openstack-cinder-csi/** (chart v2.35.0 / app v1.35.0) — StorageClasses
   `cinder-delete`/`cinder-rwx`. Shares the `cloud-config` secret;
   `secret.name: cloud-config`, `clusterID: "mgmt"`.
-  Workload clusters: 24 disks per VM at most (`node-volume-attach-limit` in the shared
+  Workload clusters: 60 disks per VM at most (`node-volume-attach-limit` in the shared
   `cloud.conf`, `sveltos/clusterprofiles/openstack-ccm.yaml`), so the scheduler avoids
   full workers. The driver reads it at start: restart its nodeplugin after a change.
-  **To raise it, at the next Kubernetes update**: use an image with `hw_disk_bus=scsi`
-  (`hephaestus-kaas-26.05-v1.37.4` or newer; check with `openstack image show`). Its VMs
-  put all disks on one virtio-scsi controller (31 tested). Once **every** worker of every
-  workload cluster comes from such an image, set the limit to 60. Not before: the setting
-  is shared, and an older VM still stops at 24.
+  Needs worker images with `hw_disk_bus=scsi` + `hw_scsi_model=virtio-scsi` (hephaestus
+  sets them since 2026-12-26; tested with 31 disks). A VM from an older image is full at
+  24 and backups or apps get stuck there. mgmt still runs such an image, without a limit.
 - **external-snapshotter/** (v8.6.0) — `crds/` + `controller/` remote bases
   (`?ref=v8.6.0`), ns kube-system. Split so CRDs reconcile first.
 - **external-dns/** (chart v1.21.1 / app v0.21.0, mgmt only) — inovex Designate

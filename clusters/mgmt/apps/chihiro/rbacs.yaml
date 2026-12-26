@@ -1,5 +1,5 @@
-# chihiro-viewer-role: what chihiro needs on mgmt (CAPI read + cluster
-# lifecycle, cluster CA secrets, Sveltos ClusterSummaries). Bound to the
+# chihiro-viewer-role: what chihiro needs on mgmt: reading CAPI objects and
+# Sveltos ClusterSummaries, nothing else. Bound to the
 # chihiro-external SA (external-sa.yaml) used by the public instance. The mgmt
 # instance (hestia, env production) carries the same rules in its rbac trait.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -24,21 +24,9 @@ rules:
   - apiGroups: ["cluster.x-k8s.io"]
     resources: ["clusters", "machinesets", "machines", "machinedeployments"]
     verbs: ["get", "list", "watch"]
-  # Cluster object modification permissions (mgmt namespace only)
-  - apiGroups: ["cluster.x-k8s.io"]
-    resources: ["clusters"]
-    verbs: ["create", "update", "patch", "delete"]
-    resourceNames: []
-  # Infrastructure provider resources
-  - apiGroups: ["infrastructure.cluster.x-k8s.io"]
-    resources: ["*"]
-    verbs: ["get", "list", "watch"]
+  # No right to change clusters: chihiro does that as the signed-in user.
   # Control plane provider resources
   - apiGroups: ["controlplane.cluster.x-k8s.io"]
-    resources: ["*"]
-    verbs: ["get", "list", "watch"]
-  # Bootstrap provider resources
-  - apiGroups: ["bootstrap.cluster.x-k8s.io"]
     resources: ["*"]
     verbs: ["get", "list", "watch"]
   # Sveltos add-on status (CHIHIRO_SVELTOS_ENABLED)

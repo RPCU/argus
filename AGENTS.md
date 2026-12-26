@@ -173,7 +173,8 @@ cluster-api-providers`). The capi-janitor-openstack operator; purges dangling
   connection secret), `oidc.yaml` ESO remap `chihiro-oidc-conn` → `chihiro-oidc`
   (`clientId`/`clientSecret`), the generated session key, the
   `chihiro-viewer-role` ClusterRole (bound to the public instance's
-  `chihiro-external` SA), and the **Vault push** (`vault-push.yaml`):
+  `chihiro-external` SA; read only, on purpose: chihiro changes clusters with the
+  signed-in user's token), and the **Vault push** (`vault-push.yaml`):
   ExternalSecret `chihiro-vault-bundle` gathers `clientId`/`clientSecret`/
   `session_key` + a kubeconfig for `chihiro-external` (`external-sa.yaml`,
   server `https://172.16.255.212:6443`); PushSecrets write them to

@@ -26,6 +26,11 @@ sources:
   - gateway-httproute
   - gateway-tlsroute
 
+# Routes attached to a ListenerSet (gateway.networking.k8s.io/v1, served on
+# every cluster) get their records too: atlas' per-user Actual servers each
+# bring their own HTTPS listener on the shared internal Gateway.
+enableGatewayListenerSets: true
+
 # The in-tree Designate provider was removed from external-dns. Use the inovex
 # webhook (github.com/inovex/external-dns-openstack-webhook) as a sidecar
 # container instead.

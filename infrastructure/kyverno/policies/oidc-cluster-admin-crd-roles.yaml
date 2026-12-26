@@ -5,7 +5,9 @@
 # seconds. Deleting the CRD leaves its role behind (synchronize is off, see
 # below) — harmless, it only grants access to a resource that no longer exists.
 #
-# Skipped: the Sveltos and Kyverno APIs (the guardrails' own machinery).
+# Skipped: the Sveltos, Kyverno and kro APIs (the guardrails' own machinery;
+# kro's RGDs run with kro's rights). The CRDs kro generates from an RGD
+# (e.g. actualbudgets.rpcu.io) are in other groups and do get a role.
 # Admission policies/webhooks are built-in APIs, not CRDs, so they never get
 # a role here — oidc-cluster-admin keeps read-only access to them.
 #
@@ -45,7 +47,7 @@ spec:
     - name: not-guardrail-apis
       expression: >-
         !object.spec.group.endsWith('projectsveltos.io') &&
-        !(object.spec.group in ['kyverno.io', 'policies.kyverno.io', 'reports.kyverno.io', 'wgpolicyk8s.io', 'openreports.io'])
+        !(object.spec.group in ['kyverno.io', 'policies.kyverno.io', 'reports.kyverno.io', 'wgpolicyk8s.io', 'openreports.io', 'kro.run', 'internal.kro.run'])
     # Kyverno labels each generated role with the trigger's name
     # (generate.kyverno.io/trigger-name, max 63 chars). A longer CRD name
     # makes the role invalid and fails the WHOLE background batch (up to 100

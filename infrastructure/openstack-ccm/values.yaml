@@ -63,6 +63,6 @@ extraVolumeMounts: []
 resources:
   requests:
     cpu: 15m
-    memory: 96Mi
+    memory: 40Mi
   limits:
     memory: 256Mi

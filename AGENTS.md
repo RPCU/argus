@@ -1673,9 +1673,9 @@ kamaji --data-dir /var/run/etcd` into its (emptied) PVC from a helper pod,
   scale back to 3, then the tenant control planes.
 - **kamaji-etcd: 3 members on 3 nodes** (2026-12-23). Both clusters had 2
   workers, so 2 of 3 members shared a node and losing it lost quorum for every
-  tenant control plane. production now has a dedicated tainted `etcd`
-  MachineDeployment (`medium`, taint `rpcu.io/etcd=true:NoSchedule` via CAPI
-  MachineTaintPropagation); mgmt uses its kubeadm control-plane VM as the 3rd
+  tenant control plane. production has a third, 8 GB worker (`worker-large`, on
+  makise; it replaced a tainted etcd-only node on 2026-12-26; keep the three on
+  three hypervisors); mgmt uses its kubeadm control-plane VM as the 3rd
   node (etcd tolerates the control-plane taint). Data stays on Cinder/Ceph
   ON PURPOSE: a dead node or hypervisor then costs availability, never data
   (see "kamaji-etcd on local disk (DRAFT)" for why local disk was parked).

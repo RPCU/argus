@@ -74,7 +74,7 @@ Current `matchLabels: {}` = match-all.
 Master `kustomization.yaml` plus per-concern Flux Kustomizations:
 `cilium`, `cert-manager`, `cert-manager-issuer`, `trust-manager` (setup→configs),
 `gateway-api`, `kgateway-crds`→`kgateway`, `external-secrets`, `flux-operator`,
-`fluxcd/`, `yaook-operator`, `openstack-exporter` (dependsOn external-secrets +
+`fluxcd/`, `yaook-operator`, `smartctl-exporter`, `openstack-exporter` (dependsOn external-secrets +
 monitoring, `wait: false`).
 
 - `yaook-rabbitmq-probes.yaml` — raw `MutatingAdmissionPolicy` + binding (cluster-scoped,
@@ -278,6 +278,10 @@ FALSE` **unconditionally**. The cert-manager base NEVER emits a ServiceMonitor
   admission webhooks, so the monitoring add-on has NO dependency on cert-manager
   (the `monitoring` Sveltos profile must NOT `dependsOn: cert-manager` — that
   deadlocked clusters opting into both, §8).
+- **smartctl-exporter/** (chart 0.20.1, openstack only): SMART health of the
+  hypervisors' disks, alerts in `grafana/alerting/rules-disk-health.yaml`.
+  Alerts on defects only (media errors, spare blocks, critical warnings), never
+  on wear: Hetzner doesn't replace a disk for wear alone.
 - **openstack-exporter/** (image v1.6.0, openstack only) — **plain manifests**
   (upstream chart isn't published). Emits the ONLY `openstack_*` family. ESO
   `SecretStore` reads `keystone-admin` (ns yaook) → `clouds.yaml`

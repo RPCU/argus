@@ -51,6 +51,18 @@ spec:
               # 60 GB root disk: 30 GB cis-xlarge workers hit DiskPressure.
               - name: workerFlavor
                 value: cis-xlarge-60
+        # Third worker, so each kamaji-etcd member has its own node AND its own
+        # hypervisor: with 2 of 3 on one, losing it stops every tenant control
+        # plane (platform + kcp-*). 8 GB because that is what fits on makise; a
+        # 16 GB one would land beside another production worker. Replaced a tainted
+        # 4 GB etcd-only node on 2026-12-26.
+        - class: default-worker
+          name: worker-large
+          replicas: 1
+          variables:
+            overrides:
+              - name: workerFlavor
+                value: large
     variables:
       - name: identityRef
         value:

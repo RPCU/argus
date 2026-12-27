@@ -20,13 +20,24 @@ spec:
                   memory: 160Mi
                 limits:
                   memory: 1Gi
+              ports:
+                - name: health
+                  containerPort: 8081
+              livenessProbe:
+                httpGet:
+                  path: /healthz
+                  port: health
+              readinessProbe:
+                httpGet:
+                  path: /readyz
+                  port: health
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
   name: provider-zitadel
 spec:
-  package: xpkg.upbound.io/banhcanh/provider-zitadel:v0.11.0-3.g0f3c6d5
+  package: xpkg.upbound.io/banhcanh/provider-zitadel:v0.13.0
   runtimeConfigRef:
     name: provider-zitadel
 ---

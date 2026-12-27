@@ -122,7 +122,7 @@
 
     // 3. Crossplane provider & function packages, e.g.
     //    package: xpkg.crossplane.io/crossplane-contrib/provider-openstack:v0.9.0
-    //    package: xpkg.upbound.io/banhcanh/provider-zitadel:v0.11.0-3.g0f3c6d5
+    //    package: xpkg.upbound.io/banhcanh/provider-zitadel:v0.13.0
     {
       customType: "regex",
       managerFilePatterns: ["/(^|/).+\\.ya?ml$/"],

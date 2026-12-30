@@ -183,8 +183,8 @@ spec:
             expr: |
               # Never succeeded yet: count from the CronJob's creation.
               (time() - max by (cluster, namespace, cronjob) (
-                kube_cronjob_status_last_successful_time{cronjob=~"postgres-backup|vault-backup"}
-                or on (cluster, namespace, cronjob) kube_cronjob_created{cronjob=~"postgres-backup|vault-backup"}
+                kube_cronjob_status_last_successful_time{cronjob=~"postgres-backup|vault-backup|offsite-copy"}
+                or on (cluster, namespace, cronjob) kube_cronjob_created{cronjob=~"postgres-backup|vault-backup|offsite-copy"}
               )) / 3600
             instant: true
             range: false

@@ -69,6 +69,11 @@ A second copy of the whole bucket goes to Google Drive daily (atlas
 `infrastructure/backups/offsite/`): folder `rpcu-backups/current/vault-mgmt`.
 It needs neither sunraku nor a cluster: download that folder, then
 `restic -r <folder> restore latest --target .` with the same restic password.
+Full steps for a temporary Vault on a laptop, root token included: aletheia
+`backups/everything-down.md`. Since Vault 2 (CVE-2026-5807) `generate-root`
+needs a login unless the server config has
+`enable_unauthenticated_access = ["generate-root"]`: without the original root
+token, a restored Vault needs it to give a new one.
 
 Restore, on any machine that can reach Garage:
 

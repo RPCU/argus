@@ -65,6 +65,11 @@ the first two the backups cannot be read:
 - the restic password (`restic-password` in `secrets-production/volsync/garage`)
 - the Garage access key + secret and `ca.crt` (same path; replaceable, on sunraku)
 
+A second copy of the whole bucket goes to Google Drive daily (atlas
+`infrastructure/backups/offsite/`): folder `rpcu-backups/current/vault-mgmt`.
+It needs neither sunraku nor a cluster: download that folder, then
+`restic -r <folder> restore latest --target .` with the same restic password.
+
 Restore, on any machine that can reach Garage:
 
 ```bash

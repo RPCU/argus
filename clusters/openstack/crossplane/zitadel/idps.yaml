@@ -19,8 +19,13 @@ spec:
       name: zitadel-github
       namespace: zitadel
       key: secretid
+    # user:email: Zitadel only fetches a private GitHub email (the verified
+    # primary one) when this exact scope is listed. Without it, users with a
+    # private email typed any address on Zitadel's form, and it counted as
+    # verified (atlas' Ente code page trusts verified emails).
     scopes:
       - email
+      - user:email
       - openid
       - profile
       - user

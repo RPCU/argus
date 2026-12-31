@@ -73,17 +73,19 @@ spec:
       name: rpcu
     script: |
       /**
-       * Set verified email of a user to true.
-       * Useful if external identity provider doesn't send email verified attribute or you like to add all users with a verified email.
+       * Does nothing on purpose (2026-12-31). It used to mark every new user's
+       * email verified, including an address typed by hand on Zitadel's form
+       * (GitHub users with a private email), so email_verified proved nothing.
+       * GitHub users come in verified anyway: Zitadel's GitHub provider says so
+       * for the email it fetches (scope user:email, idps.yaml). Anyone else now
+       * confirms their address with Zitadel's own code. Kept as an object
+       * because crossplane-resources has prune: false and the action is still
+       * bound to the Pre Creation trigger: deleting it from git would leave the
+       * old script running in Zitadel. atlas' Ente code page relies on this.
        *
        * Flow: Internal Authentication or External Authentication, Trigger: Pre Creation
-       *
-       * @param ctx
-       * @param api
        */
       function setEmailVerified(ctx, api) {
-          api.setEmailVerified(true)
-          api.setPhoneVerified(true)
       }
     timeout: 10s
 ---

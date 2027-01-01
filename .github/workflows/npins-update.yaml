@@ -27,7 +27,7 @@ jobs:
       - name: Upgrade npins lock format
         run: nix run nixpkgs#npins -- upgrade
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@9f65713476493cc4f5e5936bffc153e912e103d6 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore(deps): upgrade npins lock format"
@@ -75,7 +75,7 @@ jobs:
         run: nix run nixpkgs#npins -- update ${{ matrix.pin }}
       - name: Create Pull Request
         id: cpr
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@9f65713476493cc4f5e5936bffc153e912e103d6 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore(deps): update ${{ matrix.pin }}"

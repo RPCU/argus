@@ -328,7 +328,7 @@ spec:
     - resource:
         apiVersion: v1
         kind: Secret
-        name: root-rpcu
+        name: rpcu-ca-public
         namespace: cert-manager
       identifier: rootRpcuCA
   policyRefs:

@@ -4,9 +4,47 @@ metadata:
   name: rpcu-bundle
 spec:
   sources:
+    # Old root (key leaked, d8b1c09): removed in the last rotation step.
     - secret:
         name: root-rpcu
         key: "ca.crt"
+    # 2027 replacements: rpcu-vpn-ca (*.rpcu.vpn, name-constrained) and the
+    # OpenStack-internal CA (public cert inline: its Secret lives in the yaook
+    # namespace, which trust-manager does not read).
+    - secret:
+        name: rpcu-vpn-ca
+        key: "ca.crt"
+    - inLine: |
+        -----BEGIN CERTIFICATE-----
+        MIIFJDCCAwygAwIBAgIUSr4m83OHurtU5gcuFox3+ykfdRUwDQYJKoZIhvcNAQEN
+        BQAwKjEoMCYGA1UEAxMfUlBDVSBPcGVuU3RhY2sgaW50ZXJuYWwgQ0EgMjAyNzAe
+        Fw0yNzAxMDIwOTU3NTFaFw0zNjEyMzAwOTU3NTFaMCoxKDAmBgNVBAMTH1JQQ1Ug
+        T3BlblN0YWNrIGludGVybmFsIENBIDIwMjcwggIiMA0GCSqGSIb3DQEBAQUAA4IC
+        DwAwggIKAoICAQC76jBSSIove0nVZ+z8GgteXu/uq/HqLaGLbbchUokt7ry9rMja
+        XA/czJEqQnzyLt5uHpANlOylyWsDByENr23Qz1zTwh8A2fnYGU2jbLWSfcTEd/+W
+        63CmMBP8CHE0WduYd1Db2Zr7U5X+6Mc/aHwZLOjcAw/dRA4EE4dIsIQQqtqOJIas
+        q1VASYtcDQdkjDddchwHqMt0xZcUZQW0iCC+YrSDHudnwqtoJK3UXkm5rsis3pkZ
+        Su9ttUtq3iwPat2apdet1i7LiAWdPF9pRcHvH5CFIsIvg12QmLNHt5zRcBc1TPMJ
+        9XVUtvT8jTDu21xXakQga0Zv9TrRQ5uD0RuZwTITgA1pPITRG3AdvrqFJlF4jONQ
+        UuUXGONH4PJLK9nBZ5RuhEObYm1qcBvp8ZfO2g0yF0SbyAE2EOfoSkZuk7MnfD4D
+        KG0yPjOaGKlDk7ZOztvJRS8IWfwsEH3QHDDpMCDTyEkck7gZOml59oNgRtfUhr6Z
+        0gAcTqtXtcKK6WEtbN3WP94sqy+JPnCTQwuMQfHwoA3qh0xQfW8bSW2/VwS2zH51
+        cmoXWkh6orIQU1Gb7DGdfJsY5ukPC4wkVxSNXS9zzuNUFOVCA3nMjM8XWPE7+/9W
+        ERNf5uj4SVefX9HBJIcNbLS2IEznZEKJtcLKvur0pxQhw2O+vClf7k3OaQIDAQAB
+        o0IwQDAOBgNVHQ8BAf8EBAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQU
+        z5bJy8OGjKN1cZ1UlGTKDMRRVggwDQYJKoZIhvcNAQENBQADggIBAEx0Mek3oZe0
+        KBFHlA/LqWVm8e9CjzIHUzws7Ar5O6P/LMUUqIB67BXfiK5sxxaNdCTDxj9apIft
+        szNh2RMUCUmh2k6CWe0XEut1YXRNfbgedDJpsLkxgWnSAE717gX4GkUnuCE3trbT
+        4NhjW0hBwVl9EmtH8SH6SHCIvvajLOnajEPR5wENut6NV9zQ8L03Y8HzUBYctBNJ
+        5QSbMpXbnFqMANbMhYAl4ekXFcPpCC+KkdS9o1tX6IxNCtj/uuoWDM4YeUUp5/NM
+        kDHdvgqWuGP2ntoTyloBVtUWqgzQqrTOqKl7sLTN/PcS3tscQTGGAQkWQVr9yhM7
+        oCQyxbNgN8wkp/sMNZy/MmxvEVEA5ZKaYgJ4fHeWvLWVt/yyRok2JWRCUT/bqbG/
+        8H+y+RxbpO7VgFEfuBRw6CsboFqTGCq+H7dl40VPlJ0FzQOurAtIjo7osLhcpFAB
+        2HF7yspTXsE72yRJxXhpT9v3ftr7AtvgEyPRQvesmyXIXNJZ3rhZHipBt6CEztFH
+        ahal8SFXV3etsohN6dJn/1vxFMvdeFiglGQ43zjdyWiAO+PznEDbPvFygYOkVO3v
+        nG+gtzbwEI+OOt9sTz4b+Sw3Fvsr8WgVaIND3/1m+wCGr64kK2jazLXu/BUeKnSa
+        wxpyhF2Ox3KQ3IiQw1cc+378VuXah7SL
+        -----END CERTIFICATE-----
   target:
     secret:
       key: "ca.crt"

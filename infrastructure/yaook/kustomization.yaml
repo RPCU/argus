@@ -37,6 +37,7 @@ resources:
   - neutron.yaml
   - nova.yaml
   - nova-compute-ssh-fix.yaml
+  - ovn-gateway-placement.yaml
   - nova-placement-reservation.yaml
   - wsgi-processes-policy.yaml
   - nova-scheduler-policy.yaml

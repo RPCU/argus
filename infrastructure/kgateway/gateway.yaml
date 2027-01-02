@@ -4,7 +4,7 @@ metadata:
   name: https
   namespace: kgateway-system
   annotations:
-    cert-manager.io/cluster-issuer: root-rpcu
+    cert-manager.io/cluster-issuer: rpcu-vpn
     kgateway.dev/per-connection-buffer-limit: "128Mi"
 spec:
   gatewayClassName: kgateway

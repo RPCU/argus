@@ -314,7 +314,7 @@ spec:
   # connects to https://vault.mgmt.rpcu.lan (TLS-terminated at the kgateway
   # `https` Gateway with the rpcu-lan-wildcard-tls cert chained to root-mgmt).
   #
-  # Also read root-rpcu (the openstack cluster's self-signed CA) so we can push
+  # Also read rpcu-ca-public (public cert of rpcu-vpn-ca, the openstack CA for *.rpcu.vpn) so we can push
   # the rpcu-bundle Secret to kgateway-system (BackendTLSPolicy for s3.rpcu.vpn)
   # AND to cert-manager namespace (trust-manager Bundle source for cross-namespace
   # CA distribution — trust-manager can only read from its own trust namespace).
@@ -483,7 +483,7 @@ stringData:
               audiences:
                 - https://kubernetes.default.svc.cluster.local
     ---
-    # root-rpcu CA bundle in kgateway-system — required by the BackendTLSPolicy
+    # rpcu-vpn-ca bundle in kgateway-system — required by the BackendTLSPolicy
     # validating TLS from s3.rpcu.vpn (Ceph RGW on the openstack cluster).
     # Uses a Secret (not ConfigMap) because the rendered PEM cert is multi-line
     # and would break YAML inside a templated string; Secrets store base64 in
@@ -497,7 +497,7 @@ stringData:
     data:
       ca.crt: {{ index (getResource "rootRpcuCA").data "ca.crt" }}
     ---
-    # root-rpcu CA bundle in cert-manager namespace — trust-manager Bundle sources
+    # rpcu-vpn-ca bundle in cert-manager namespace — trust-manager Bundle sources
     # can only read from the trust namespace (where trust-manager is installed).
     # This copy is the source for the trust-manager Bundle that distributes the CA
     # to all namespaces as a ConfigMap (consumed by zot and any future pods that

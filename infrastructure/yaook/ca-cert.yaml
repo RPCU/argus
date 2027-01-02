@@ -3,8 +3,10 @@ kind: Issuer
 metadata:
   name: yaook-internal
 spec:
+  # Signs every internal OpenStack service certificate. rpcu-yaook-ca (below)
+  # since 2027-01-02; it was the leaked root-rpcu before.
   ca:
-    secretName: root-rpcu
+    secretName: rpcu-yaook-ca
 ---
 apiVersion: cert-manager.io/v1
 kind: Issuer
@@ -13,7 +15,7 @@ metadata:
 spec:
   selfSigned: {}
 ---
-# 2027 replacement for the root-rpcu copy above (leaked key). Signs the
+# 2027 replacement for the leaked root-rpcu. Signs the
 # internal OpenStack service certificates only; trusted only inside this
 # cluster (yaook caCertificates + the rpcu-bundle used by kgateway). Its key is
 # generated here, in the yaook namespace, and is never copied anywhere.

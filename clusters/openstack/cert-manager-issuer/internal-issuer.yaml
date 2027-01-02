@@ -55,8 +55,12 @@ spec:
     permitted:
       dnsDomains:
         - rpcu.vpn
+  # TRANSITION (2027-01): countersigned by the old root-rpcu, same key
+  # (rotationPolicy: Never), so devices that still trust only the old root
+  # accept *.rpcu.vpn through this chain while updated ones trust this CA
+  # directly. Set back to `selfsigned` once every device has the new CA.
   issuerRef:
-    name: selfsigned
+    name: root-rpcu
     kind: ClusterIssuer
     group: cert-manager.io
 ---

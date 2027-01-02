@@ -4,10 +4,7 @@ metadata:
   name: rpcu-bundle
 spec:
   sources:
-    # Old root (key leaked, d8b1c09): removed in the last rotation step.
-    - secret:
-        name: root-rpcu
-        key: "ca.crt"
+    # The old root-rpcu (key leaked, d8b1c09) was removed 2027-01-02.
     # 2027 replacements: rpcu-vpn-ca (*.rpcu.vpn, name-constrained) and the
     # OpenStack-internal CA (public cert inline: its Secret lives in the yaook
     # namespace, which trust-manager does not read).

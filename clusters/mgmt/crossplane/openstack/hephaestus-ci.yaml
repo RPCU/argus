@@ -22,8 +22,11 @@ spec:
   forProvider:
     name: hephaestus-ci
     description: "hephaestus GitHub Actions: publish hephaestus-* images to Glance"
+    # Keystone adds the implied role `reader`; list it, or provider-openstack
+    # >= v0.15 sees a diff and wants to replace the credential.
     roles:
       - member
+      - reader
     unrestricted: false
     accessRules:
       - service: image

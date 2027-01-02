@@ -12,7 +12,7 @@ spec:
         name: root-mgmt
         key: "ca.crt"
     - secret:
-        name: root-rpcu
+        name: rpcu-ca-public
         key: "ca.crt"
   target:
     configMap:

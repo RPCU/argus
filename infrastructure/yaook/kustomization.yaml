@@ -5,6 +5,11 @@ secretGenerator:
       - _10_websso.py
     options:
       disableNameSuffixHash: true
+patches:
+  - path: ca-trust-patch.yaml
+    target:
+      group: yaook.cloud
+      kind: (Keystone|Nova|Neutron|Glance|Cinder|Designate|Octavia|Horizon)Deployment
 configMapGenerator:
   - name: nova-scheduler-load
     files:

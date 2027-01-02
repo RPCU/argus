@@ -278,7 +278,7 @@ FALSE` **unconditionally**. The cert-manager base NEVER emits a ServiceMonitor
 - **kgateway/** (v2.2.2) — `crds/` (ns kgateway-system, OCI repo), `helmrelease.yaml`,
   `gateway.yaml` (openstack), `listenerpolicy.yaml` (`ListenerPolicy` `upgrades`: WS upgrades, 1h idle timeout, JSON access logs under `spec.default.httpSettings`; replaced `HTTPListenerPolicy`, which kgateway 2.5 removes).
   `helmrelease.yaml` sets top-level `resources` (192Mi/384Mi/20m).
-- **monitoring/** (kube-prometheus-stack v87.17.0) — Grafana disabled, 6h local
+- **monitoring/** (kube-prometheus-stack v97.3.1) — Grafana disabled, 6h local
   retention, 5Gi PVC. Per-cluster `remoteWrite`/`externalLabels` via Flux patches.
   **Cardinality control lives here**, split per kubelet endpoint
   (`metricRelabelings`/`cAdvisorMetricRelabelings`/`probesMetricRelabelings` —
@@ -313,7 +313,7 @@ FALSE` **unconditionally**. The cert-manager base NEVER emits a ServiceMonitor
   cloud); VM counts via `openstack_nova_total_vms` (=11) /
   `openstack_nova_limits_instances_used`; per-VM state via
   `openstack_nova_server_status` (4=ERROR, 0=ACTIVE, 11=SHUTOFF).
-- **mimir/** (chart v6.2.0) — `mimir-distributed`, 1 replica/component, **S3
+- **mimir/** (chart v6.2.4) — `mimir-distributed`, 1 replica/component, **S3
   (Ceph RGW) block storage**, 72h retention. `httproute.yaml`
   `mimir.mgmt.rpcu.lan`. Ruler/alertmanager/Kafka-ingest disabled. **Storage MUST
   be S3, not filesystem** (§8 "Mimir storage"): the chart runs
@@ -535,7 +535,7 @@ kyverno`) — CEL policies (`policies.kyverno.io/v1`; `ClusterPolicy` is removed
   — RBAC does (oidc-cluster-admin has no write on admissionregistration). Nor
   can admission block READS: Secrets are protected by RBAC alone (no
   cluster-wide Secret access).
-- **kro/** (chart 0.10.0, `oci://registry.k8s.io/kro/charts`, ns kro-system) —
+- **kro/** (chart 0.11.0, `oci://registry.k8s.io/kro/charts`, ns kro-system) —
   Kube Resource Orchestrator: a `ResourceGraphDefinition` (RGD) defines a new
   CRD and the objects each instance creates. Sveltos `kro` add-on only (label
   `sveltos.argus.rpcu.io/kro: enabled`; production on, for atlas' per-user
@@ -629,7 +629,7 @@ gateway-tlsroute]` + `enableGatewayListenerSets: true` (routes attached to a
     DISABLES Cilium LB (l2announcements off + `$patch: delete` pool/policy) so it
     doesn't race the OpenStack CCM for LoadBalancer. Label `.../cilium`.
   - `flux.yaml` — TWO profiles: `flux` (`syncMode: OneTime`, `dependsOn: cilium`)
-    deploys Flux Operator v0.40.0 via OCI helmChart; `flux-instance`
+    deploys Flux Operator v0.66.0 via OCI helmChart; `flux-instance`
     (`ContinuousWithDriftDetection`, `dependsOn: flux`) pushes the FluxInstance
     (mirrors `infrastructure/fluxcd/instances/flux.yaml` incl. `--concurrent=2`
     - tmpfs patches; `cluster.domain` per-cluster; sync →
@@ -730,7 +730,7 @@ operator).`capo-variables`is created **manually** (README). ORC is a hard
   resolve the control-plane version, and on Kamaji-backed clusters that`get`   is forbidden without this bridge (upstream bootstrap RBAC only covers
   `kubeadmcontrolplanes`).
 - **orc/** (v2.5.0) — standalone, fetched by URL (CAPO image resolution).
-- **kamaji/** (chart `0.0.0+latest`, image `clastix/kamaji:26.11.6-edge`, ns
+- **kamaji/** (chart `0.0.0+latest`, image `clastix/kamaji:26.12.5-edge`, ns
   kamaji-system) — hosted control-plane manager. `helmrelease-crds.yaml`
   (`kamaji-crds` chart, owns the 3 CRDs) → `helmrelease.yaml`
   (`dependsOn: kamaji-crds`); values via the `kamaji-values` ConfigMap
@@ -929,7 +929,7 @@ cluster-api-templates`, which now runs `wait: true` — templates are statusless
   `vault.mgmt.rpcu.lan`. Every pod starts **sealed**; `infrastructure/vault-unsealer/` (vault-unseal-controller, `Unseal` CR `internal-vault`) unseals restarted pods within seconds, so drains and chart upgrades need no human. **Backup** (`backup.yaml`): CronJob `vault-backup`, nightly 01:50 UTC, Raft snapshot → restic → Garage on sunraku (`rpcu-backups/vault-mgmt`, 7 daily + 4 weekly). Logs in as SA `vault/vault-backup` through `clusters/mgmt` (`clusters/mgmt/crossplane/vault/vault-backup.yaml`: snapshot + Garage credentials only). Keep its image on the server's version. Restore needs things kept OUTSIDE Vault: see `infrastructure/vault/README.md`. Also
   hosts PKI intermediate `pki-int` (chained under `root-mgmt`) — CSR signed once
   by hand (README).
-- **fluxcd/operator/** — Flux operator v0.40.0 ONLY (no ServiceMonitor). This
+- **fluxcd/operator/** — Flux operator v0.66.0 ONLY (no ServiceMonitor). This
   base is pushed to EVERY workload cluster by the mandatory `flux-instance`
   spine, so it must NOT carry a ServiceMonitor (CRD absent on monitoring-less
   clusters → `no matches for kind "ServiceMonitor"`).
@@ -949,7 +949,7 @@ kube-prometheus-stack`, SM in ns `monitoring`). Deployed ONLY where the
 
 ## 2. Technologies & Dependencies
 
-- **GitOps**: Flux CD v2.x, Flux Operator v0.40.0, Kustomize, Helm.
+- **GitOps**: Flux CD v2.x, Flux Operator v0.66.0, Kustomize, Helm.
 - **Networking**: Cilium v1.18.6, Gateway API v1alpha3 (exp), kgateway v2.2.2,
   L2 announcements on eno1.4000.
 - **Storage**: Rook/Ceph v21.2.2 (RBD + S3), external-snapshotter v8.6.0 (mgmt).
@@ -993,7 +993,7 @@ kube-prometheus-stack`, SM in ns `monitoring`). Deployed ONLY where the
 | external-dns         | 1.21.1  | kubernetes-sigs.github.io/external-dns/        |
 | openstack-exporter   | 1.6.0   | ghcr.io/openstack-exporter/openstack-exporter  |
 | kyverno              | 3.9.0   | kyverno.github.io/kyverno                      |
-| kro                  | 0.10.0  | oci://registry.k8s.io/kro/charts               |
+| kro                  | 0.11.0  | oci://registry.k8s.io/kro/charts               |
 
 Sync interval 5m (openstack-exporter 60s SM).
 
@@ -1769,18 +1769,16 @@ env; pre-commit quality gates; 1-minute Git sync.
 
 ---
 
-**Last Updated**: 2026-12-31 — **Zitadel emails really verified**: GitHub IdP scope `user:email`, `setEmailVerified` action emptied (it marked hand-typed addresses verified; atlas' Ente code page trusts `email_verified`). Prior: 2026-12-25 — **kro add-on** (`infrastructure/kro`, Sveltos `kro`, production only) for atlas' per-user Actual servers; internal ExternalDNS also reads ListenerSets; OIDC users cannot write the kro APIs. Prior: Ceph 21.2.2, with new aes256k keys for its daemons (clients keep aes) and the PG target pinned at 100. Prior: Ceph 19.2.8; OSD upgrades go one at a time, only with every PG clean, and no longer stop at the single-copy media pool. Prior: kamaji-etcd 3.7.5 on mgmt and production (`kamaji-etcd.image.tag`, ahead of the chart default; the snapshot tool uses the same version). Prior: Removed provider-random (unused, its package is gone from the registry). Prior: **Slower leader locks** (each Lease renewal is an etcd write flushed to disk): 60s lease / 10s renewals for Flux, kgateway, CAPI core/bootstrap/CAPO/operator, Cinder and NFS CSI sidecars, snapshot-controller; no lock at all for the single-copy Crossplane, ORC, dike, Dragonfly operator and vault-unseal-controller (`maxSurge: 0` instead: do not scale them past 1). After a crash a new copy can wait up to 60s for the lock. Prior: **Renovate tracks plain `image:` lines** (Ceph, dike, Vault backup, busybox...): the pattern ended in `$` and only matched the last line of a file; it also refreshes its own open PRs again (bot address). Prior: **Smaller OpenStack database caches** (`query_cache_size: 0M`, never used; `innodb_buffer_pool_size: 256M`, data is under 110 MB). When a DB pod stops, its preStop waits up to 570s for clients that are already cut off: `mariadb-admin shutdown` in the pod skips it (30s instead of 4 min). Prior: **Two S3 gateways** on different hosts (`cephobjectstore.yaml`). Prior: **Vault: one member per node** (control plane node included). Prior: **Dead workers are replaced, without loops** (ClusterClass `healthCheck`). Prior: **API server requests** (`-v15`/`-external-v9`). Prior: **Pod priorities** (`infrastructure/priorities`). Prior: **Nova placement sees the pods** (`nova-scheduler-policy.yaml`). Prior: **Platform cluster on 2 workers** (was 3; OpenSearch removed in hestia). Prior: **Single-copy CephFS storage** (`ceph-cephfs-single`). Prior: **Weekly volume trim** (`volume-trim`). Prior (2026-12-24): **Nightly off-site Vault backup**. Prior: **Backup alerts** (`rules-backups.yaml`: failing, missed, database, controller down). Prior: **Mimir compactor scratch on local disk** (its 2Gi Ceph PVC was too small: merges failed and retried forever, ~450 GB/day of writes). Earlier the same day: **Kamaji control plane templates v14 / external-v8**: apiserver memory limit `6Gi`, not `6144Mi`; the non-canonical form made the topology controller and the Kamaji provider overwrite each other ~2x/s per cluster since 2026-10-21 (~1 core of mgmt kube-apiserver). Earlier the same day: **Horizon fast YAML parser** (policy load 3.4s → 0.4s per worker). Earlier the same day: **Horizon RPCU theme**, then its Material 3 layer (`infrastructure/yaook/horizon-branding/`). Earlier: 2026-12-23 — **mgmt Crossplane cleanup** (jwt Vault kinds added to the MRAP; ~420 unused MRDs/CRDs removed by hand). Earlier the same day: **yaook APIs on 1 replica** (nova-api, placement, nova-metadata, neutron-api, glance-api, horizon; keystone stays 2). Earlier the same day: **openstack Crossplane MRAP** (only the 17 provider-openstack kinds in use; ~170 unused MRDs/CRDs removed by hand). Earlier the same day: **fewer etcd Lease writes** (Kyverno/cilium-operator/OCCM renew every 10s; crossplane-rbac-manager and trust-manager without leader election). Earlier the same day: **production control plane: 2 replicas** (one pod meant every mgmt worker drain took production's API down). Earlier the same day: **kamaji-etcd required one-member-per-node** (tolerates the control-plane and `rpcu.io/etcd` taints). Earlier the same day: **production `etcd` node** (dedicated tainted 3rd node for kamaji-etcd). Earlier the same day: **kamaji-etcd daily snapshot** (CephFS PVC, keep 7). Earlier the same day: **mgmt workers on `cis-xlarge-100`** (worker roll, maxSurge 1). Earlier the same day: **Flavor `cis-xlarge-100`** (3c/16G/100G) for the mgmt/production workers. Earlier the same day: **yaook API memory trimmed**: `mod_wsgi` processes 10 → 4 (keystone via `wsgiProcesses`; nova-api/placement via the new `wsgi-processes-policy.yaml` MutatingAdmissionPolicy, nova-metadata → 2), nova scheduler/conductor workers 4 → 2, memory requests lowered to match. Earlier the same day: **Keystone OIDC passphrase generated once** (`refreshPolicy: CreatedOnce`; the hourly refresh broke Horizon's Zitadel login with 400s whenever the keystone-api pods were started in different hours). Earlier: 2026-12-22 — **Vault OIDC login** (Zitadel, `rpcu-admin` → `oidc-admin`). Earlier the same day: **Zitadel `vault` Oidc client** on mgmt (step 1 of Vault OIDC login). — Prior: 2026-12-20 — **yaook operators 3.6.0 → 3.10.0, one minor at a time** (3.8 made `OctaviaDeployment.spec.logging` required; 3.9 needs `wsgiProcesses` = `api_workers`). Hypervisor pods were NOT restarted by the operators (frozen/flagged). Hypervisor pods stay frozen (flagged `RequiresRecreation`, `preventDeletion` blocks eviction); documented the orphan cinder-operator 1.2.0. — Prior: 2026-12-06 — **capi-janitor RBAC: `clusters.cluster.x-k8s.io` get/list/watch**. Upstream (cda848a, built into `:latest`) watches CAPI Clusters; the mgmt 1.37.2 worker roll pulled that image (`IfNotPresent`, old nodes had an older cache) and the janitor crash-looped on a forbidden list. Earlier: 2026-12-05 — **mgmt on Kubernetes v1.37.2** (`hephaestus-kaas-2-26.05-v1.37.2`; all three clusters now on 1.37.2, test left alone), together with Vault 2.2.2 (#943, OnDelete: the worker roll restarts the pods, auto-unsealed). Earlier the same day: **production on Kubernetes v1.37.2**. No hypervisor had a 16Gi/3 vCPU surge slot (8Gi of VM budget left on each host; real MemAvailable makise 14Gi, quinn 10.6Gi), so lucy's placement reservation was shrunk by one cis-xlarge-60 for the roll and restored after. Earlier the same day: **platform on Kubernetes v1.37.2** (`hephaestus-kaas-2-26.05-v1.37.2`, canary before production and mgmt). Hypervisor headroom for worker surges is makise only (lucy full on vCPU, quinn on RAM, counting the placement reservations), so rolls stay at maxSurge 1. Earlier the same day: **OpenStack API routes: 120s timeouts on `httproute-nova` / `httproute-cinder`** (kgateway default 15s). A 504 on a slow volume attach after Nova had already written the BDM left stale `block_device_mapping` rows (no libvirt disk, Cinder `available`) that made every later attach fail with "already attached"; fixed by soft-deleting the rows in the cell1 DB. Earlier the same day: **Nova `preventDeletion: true` restored** (`infrastructure/yaook/disruptionbudget.yaml`): it had been flipped to `false`, so on 2026-11-08 the operator auto-deleted makise's NovaComputeNode; the eviction could never finish (NoValidHost: lucy/quinn VM budgets full) and makise stayed disabled for a month, overloading lucy. Earlier the same day: **Kamaji 26.11.6-edge** with `gatewayAPI.enabled: true` (Gateway API is opt-in since 26.10.4-edge) and a forced `kamaji-crds` refresh on mgmt + production (both still ran their first-install CRDs). Earlier the same day: **kgateway 2.5.2** (CRDs + controller in one change; Renovate now groups `kgateway`/`kgateway-crds`). 2.5 drops `HTTPListenerPolicy` (migrated to `ListenerPolicy` first) and negotiates HTTP/2 via ALPN to BackendTLSPolicy backends without `appProtocol` (yaook APIs, Ceph S3). Gateway API CRDs v1.7.0 no longer serve `XListenerSet`: a kgateway 2.4.5 controller started before that bump kept watching it and stayed NotReady until restarted. Earlier the same day: **kgateway `HTTPListenerPolicy` → `ListenerPolicy`** (`infrastructure/kgateway/listenerpolicy.yaml` + the Sveltos workload template and delete patch in `clusterprofiles/gateway-api.yaml`; same settings under `spec.default.httpSettings`). Required before kgateway 2.5, which deletes the `HTTPListenerPolicy` CRD and every object of that kind. Earlier: 2026-11-08 — **Ballast requests only** (no more limits from idle p99 × 1.2; they OOMKilled Jellyfin transcodes and Kamaji 26.10). Earlier the same day: **Post-upgrade crash loops fixed**: Kamaji 26.10.x lists HTTPRoutes/GRPCRoutes the chart's ClusterRole does not grant (`infrastructure/kamaji/rbac-gateway-routes.yaml`, caches never synced → exit, mgmt + production); descheduler, external-dns, the Kamaji controller and the Kyverno reports-controller opted out of Ballast sizing (`mode: measure`, see Ballast in §8). Earlier: 2026-10-30 — **Ballast skips Kamaji tenant control planes** (`kamaji.clastix.io/name` label): production's TCP pods (ns `mgmt` on mgmt, not excluded) were enrolled; Ballast cut kube-apiserver's 6Gi limit to ~3Gi (OOMKilled 10-29) and gave konnectivity-server a ~7-13MB ephemeral-storage limit (pod evicted every 1-2 days), each time a full production control-plane outage. Earlier: 2026-10-29 — **Kyverno GeneratingPolicies `synchronize: false`** (`oidc-cluster-admin-crd-roles`, `oidc-tenant-secret-access`): the v1.19.1 gpol watcher restart loop (stale resourceVersion → 410) kept the background controller at ~1 core and restarting on lost leases. Earlier: 2026-10-22 — **KCP resources**: kamaji-etcd CPU request 150m→500m (mgmt; production 250m via atlas) and `controlplane-kamaji-v13`/`-external-v7` (scheduler memory limit 512Mi, OOMKilled at 256Mi during the etcd roll). Earlier the same day: **KCP stability**: kamaji-etcd `--heartbeat-interval=500 --election-timeout=5000` + hard spread (maxSkew 1, `nodeTaintsPolicy: Honor`) on mgmt and production; new `controlplane-kamaji-v12`/`-external-v6` (all three Kamaji ClusterClasses rotated) with 60s/40s/5s controller-manager + scheduler leader-election leases. Tenant controller-managers/schedulers (and production's own, hosted on mgmt) restarted ~1/h on `leaderelection lost` during kamaji-etcd stalls. Earlier: 2026-10-21 — **OpenChoreo secrets on mgmt**: dedicated ClusterSecretStore `openchoreo-vault` (`clusters/mgmt/crossplane/vault/openchoreo-secrets.yaml`, chihiro-style: Crossplane policy `openchoreo-secrets` + role `openchoreo-vault` on the `clusters/mgmt` mount), used by hestia's mgmt DataPlane. OpenChoreo's portal PushSecrets got 403 through `vault-backend`, whose hand-made `kubernetes` role `external-secrets` is read-only. Earlier the same day: **Tenant control-plane headroom** (`controlplane-kamaji-v11`/`-external-v5`, all three Kamaji ClusterClasses rotated): kube-apiserver CPU request 750m + memory limit 6144Mi, controller-manager 100m/512Mi, scheduler 20m/256Mi. The platform tenant apiserver was OOMKilled at ~4.2Gi every ~20 min on the CPU-saturated production workers. Earlier: 2026-10-04 — **hephaestus images are public**: Glance `publicize_image` allows admin-project members; the `hephaestus-ci` app-cred (and its GitHub secret) is kept. Earlier: **Glance `image_size_cap` 20 GiB** (yaook's 5 GiB default rejected the raw hephaestus-kaas images with 413). Earlier: **`hephaestus-ci` app-cred** (admin project, Glance-only access rules) for the hephaestus workflow that publishes `hephaestus-kaas-*` images for CAPO. Earlier: **CRD roles skip names over 63 chars** (one such CRD, from ESO, failed whole generation batches on production, leaving ~100 CRDs without a role). Earlier: 2026-09-30 — **Stale oidc-rbac copy removed from `capi-management`** (it bound `kube-user` to `cluster-admin`; no cluster uses the profile). Earlier: **OIDC guardrails on `platform` and `production`** (`sveltos.argus.rpcu.io/kyverno: enabled` in `clusters/mgmt/clusters/{platform,production}.yaml` — Flux-managed Clusters must carry the label in git, a hand-set label is reverted). Earlier: **Secret grants follow chihiro access groups** (oidc-rbac pushes `kube-system/oidc-access-groups`; Kyverno rewrites every per-namespace grant when it changes). Earlier: **OIDC guardrails switched by the `sveltos.argus.rpcu.io/kyverno` label** (chihiro sets it on every cluster it creates; set by hand elsewhere — #843's managed-by condition reverted). Earlier: **OIDC Secret protection (phase 1b, test only)**: oidc-cluster-admin loses cluster-wide Secret access (per-namespace grants generated by Kyverno only where no Sveltos Secret lives, revoked when one appears); Sveltos Secrets unusable from pods/exec in shared namespaces; the Flux (cluster-admin, no default SA) and External Secrets (ClusterSecretStore) confused-deputy paths closed for OIDC users. Earlier: **OIDC guardrails reworked (phase 1, staged)**: `oidc-cluster-admin` (no impersonate/escalate/bind, no admission-policy writes, per-CRD roles generated by Kyverno) replaces `cluster-admin` for OIDC groups on clusters opted in with `.../kyverno`; Kyverno `ClusterPolicy`s replaced by CEL `ValidatingPolicy`s (mostly native VAPs, OIDC-only matchConditions on Zitadel usernames `<issuer>#<id>`) covering platform namespaces incl. exec/scale/tokens, Sveltos/Kyverno/Flux-takeover add-ons, Nodes, SA escalation and privileged workloads. Earlier: **`NodeCPUHigh` no longer notifies Discord** (warning only; muted by a route + the `always` mute timing, still visible in Grafana). Earlier: **chihiro moved to hestia/OpenChoreo**: argus
-keeps only its support objects (OIDC chain, session key, Vault push,
-`chihiro-external` SA + `chihiro-viewer-role`); deployment, Service/LB,
+**Last Updated**: 2027-01-02 — **Renovate batch**: kube-prometheus-stack 97.3.1, mimir 6.2.4, kro 0.11.0, flux-operator 0.66.0, Kamaji 26.12.5-edge (CRDs refreshed by hand), provider-openstack v0.15.0, alpine/k8s 1.38.0. v0.15 now diffs app-credential `roles` against Keystone (implied `reader` included) and refuses the replace: list implied roles. `network-default` MTU set to the real 1284 (was 1342 = `ml2.path_mtu`, refused by neutron). `hephaestus-ci-v2` app-cred is an orphan (removed from git 2026-10-04, prune off), still live. Earlier: 2026-12-31 — **Zitadel emails really verified**: GitHub IdP scope `user:email`, `setEmailVerified` action emptied (it marked hand-typed addresses verified; atlas' Ente code page trusts `email_verified`). Prior: 2026-12-25 — **kro add-on** (`infrastructure/kro`, Sveltos `kro`, production only) for atlas' per-user Actual servers; internal ExternalDNS also reads ListenerSets; OIDC users cannot write the kro APIs. Prior: Ceph 21.2.2, with new aes256k keys for its daemons (clients keep aes) and the PG target pinned at 100. Prior: Ceph 19.2.8; OSD upgrades go one at a time, only with every PG clean, and no longer stop at the single-copy media pool. Prior: kamaji-etcd 3.7.5 on mgmt and production (`kamaji-etcd.image.tag`, ahead of the chart default; the snapshot tool uses the same version). Prior: Removed provider-random (unused, its package is gone from the registry). Prior: **Slower leader locks** (each Lease renewal is an etcd write flushed to disk): 60s lease / 10s renewals for Flux, kgateway, CAPI core/bootstrap/CAPO/operator, Cinder and NFS CSI sidecars, snapshot-controller; no lock at all for the single-copy Crossplane, ORC, dike, Dragonfly operator and vault-unseal-controller (`maxSurge: 0` instead: do not scale them past 1). After a crash a new copy can wait up to 60s for the lock. Prior: **Renovate tracks plain `image:` lines** (Ceph, dike, Vault backup, busybox...): the pattern ended in `$` and only matched the last line of a file; it also refreshes its own open PRs again (bot address). Prior: **Smaller OpenStack database caches** (`query_cache_size: 0M`, never used; `innodb_buffer_pool_size: 256M`, data is under 110 MB). When a DB pod stops, its preStop waits up to 570s for clients that are already cut off: `mariadb-admin shutdown` in the pod skips it (30s instead of 4 min). Prior: **Two S3 gateways** on different hosts (`cephobjectstore.yaml`). Prior: **Vault: one member per node** (control plane node included). Prior: **Dead workers are replaced, without loops** (ClusterClass `healthCheck`). Prior: **API server requests** (`-v15`/`-external-v9`). Prior: **Pod priorities** (`infrastructure/priorities`). Prior: **Nova placement sees the pods** (`nova-scheduler-policy.yaml`). Prior: **Platform cluster on 2 workers** (was 3; OpenSearch removed in hestia). Prior: **Single-copy CephFS storage** (`ceph-cephfs-single`). Prior: **Weekly volume trim** (`volume-trim`). Prior (2026-12-24): **Nightly off-site Vault backup**. Prior: **Backup alerts** (`rules-backups.yaml`: failing, missed, database, controller down). Prior: **Mimir compactor scratch on local disk** (its 2Gi Ceph PVC was too small: merges failed and retried forever, ~450 GB/day of writes). Earlier the same day: **Kamaji control plane templates v14 / external-v8**: apiserver memory limit `6Gi`, not `6144Mi`; the non-canonical form made the topology controller and the Kamaji provider overwrite each other ~2x/s per cluster since 2026-10-21 (~1 core of mgmt kube-apiserver). Earlier the same day: **Horizon fast YAML parser** (policy load 3.4s → 0.4s per worker). Earlier the same day: **Horizon RPCU theme**, then its Material 3 layer (`infrastructure/yaook/horizon-branding/`). Earlier: 2026-12-23 — **mgmt Crossplane cleanup** (jwt Vault kinds added to the MRAP; ~420 unused MRDs/CRDs removed by hand). Earlier the same day: **yaook APIs on 1 replica** (nova-api, placement, nova-metadata, neutron-api, glance-api, horizon; keystone stays 2). Earlier the same day: **openstack Crossplane MRAP** (only the 17 provider-openstack kinds in use; ~170 unused MRDs/CRDs removed by hand). Earlier the same day: **fewer etcd Lease writes** (Kyverno/cilium-operator/OCCM renew every 10s; crossplane-rbac-manager and trust-manager without leader election). Earlier the same day: **production control plane: 2 replicas** (one pod meant every mgmt worker drain took production's API down). Earlier the same day: **kamaji-etcd required one-member-per-node** (tolerates the control-plane and `rpcu.io/etcd` taints). Earlier the same day: **production `etcd` node** (dedicated tainted 3rd node for kamaji-etcd). Earlier the same day: **kamaji-etcd daily snapshot** (CephFS PVC, keep 7). Earlier the same day: **mgmt workers on `cis-xlarge-100`** (worker roll, maxSurge 1). Earlier the same day: **Flavor `cis-xlarge-100`** (3c/16G/100G) for the mgmt/production workers. Earlier the same day: **yaook API memory trimmed**: `mod_wsgi` processes 10 → 4 (keystone via `wsgiProcesses`; nova-api/placement via the new `wsgi-processes-policy.yaml` MutatingAdmissionPolicy, nova-metadata → 2), nova scheduler/conductor workers 4 → 2, memory requests lowered to match. Earlier the same day: **Keystone OIDC passphrase generated once** (`refreshPolicy: CreatedOnce`; the hourly refresh broke Horizon's Zitadel login with 400s whenever the keystone-api pods were started in different hours). Earlier: 2026-12-22 — **Vault OIDC login** (Zitadel, `rpcu-admin` → `oidc-admin`). Earlier the same day: **Zitadel `vault` Oidc client** on mgmt (step 1 of Vault OIDC login). — Prior: 2026-12-20 — **yaook operators 3.6.0 → 3.10.0, one minor at a time** (3.8 made `OctaviaDeployment.spec.logging` required; 3.9 needs `wsgiProcesses` = `api_workers`). Hypervisor pods were NOT restarted by the operators (frozen/flagged). Hypervisor pods stay frozen (flagged `RequiresRecreation`, `preventDeletion` blocks eviction); documented the orphan cinder-operator 1.2.0. — Prior: 2026-12-06 — **capi-janitor RBAC: `clusters.cluster.x-k8s.io` get/list/watch**. Upstream (cda848a, built into `:latest`) watches CAPI Clusters; the mgmt 1.37.2 worker roll pulled that image (`IfNotPresent`, old nodes had an older cache) and the janitor crash-looped on a forbidden list. Earlier: 2026-12-05 — **mgmt on Kubernetes v1.37.2** (`hephaestus-kaas-2-26.05-v1.37.2`; all three clusters now on 1.37.2, test left alone), together with Vault 2.2.2 (#943, OnDelete: the worker roll restarts the pods, auto-unsealed). Earlier the same day: **production on Kubernetes v1.37.2**. No hypervisor had a 16Gi/3 vCPU surge slot (8Gi of VM budget left on each host; real MemAvailable makise 14Gi, quinn 10.6Gi), so lucy's placement reservation was shrunk by one cis-xlarge-60 for the roll and restored after. Earlier the same day: **platform on Kubernetes v1.37.2** (`hephaestus-kaas-2-26.05-v1.37.2`, canary before production and mgmt). Hypervisor headroom for worker surges is makise only (lucy full on vCPU, quinn on RAM, counting the placement reservations), so rolls stay at maxSurge 1. Earlier the same day: **OpenStack API routes: 120s timeouts on `httproute-nova` / `httproute-cinder`** (kgateway default 15s). A 504 on a slow volume attach after Nova had already written the BDM left stale `block_device_mapping` rows (no libvirt disk, Cinder `available`) that made every later attach fail with "already attached"; fixed by soft-deleting the rows in the cell1 DB. Earlier the same day: **Nova `preventDeletion: true` restored** (`infrastructure/yaook/disruptionbudget.yaml`): it had been flipped to `false`, so on 2026-11-08 the operator auto-deleted makise's NovaComputeNode; the eviction could never finish (NoValidHost: lucy/quinn VM budgets full) and makise stayed disabled for a month, overloading lucy. Earlier the same day: **Kamaji 26.11.6-edge** with `gatewayAPI.enabled: true` (Gateway API is opt-in since 26.10.4-edge) and a forced `kamaji-crds` refresh on mgmt + production (both still ran their first-install CRDs). Earlier the same day: **kgateway 2.5.2** (CRDs + controller in one change; Renovate now groups `kgateway`/`kgateway-crds`). 2.5 drops `HTTPListenerPolicy` (migrated to `ListenerPolicy` first) and negotiates HTTP/2 via ALPN to BackendTLSPolicy backends without `appProtocol` (yaook APIs, Ceph S3). Gateway API CRDs v1.7.0 no longer serve `XListenerSet`: a kgateway 2.4.5 controller started before that bump kept watching it and stayed NotReady until restarted. Earlier the same day: **kgateway `HTTPListenerPolicy` → `ListenerPolicy`** (`infrastructure/kgateway/listenerpolicy.yaml` + the Sveltos workload template and delete patch in `clusterprofiles/gateway-api.yaml`; same settings under `spec.default.httpSettings`). Required before kgateway 2.5, which deletes the `HTTPListenerPolicy` CRD and every object of that kind. Earlier: 2026-11-08 — **Ballast requests only** (no more limits from idle p99 × 1.2; they OOMKilled Jellyfin transcodes and Kamaji 26.10). Earlier the same day: **Post-upgrade crash loops fixed**: Kamaji 26.10.x lists HTTPRoutes/GRPCRoutes the chart's ClusterRole does not grant (`infrastructure/kamaji/rbac-gateway-routes.yaml`, caches never synced → exit, mgmt + production); descheduler, external-dns, the Kamaji controller and the Kyverno reports-controller opted out of Ballast sizing (`mode: measure`, see Ballast in §8). Earlier: 2026-10-30 — **Ballast skips Kamaji tenant control planes** (`kamaji.clastix.io/name` label): production's TCP pods (ns `mgmt` on mgmt, not excluded) were enrolled; Ballast cut kube-apiserver's 6Gi limit to ~3Gi (OOMKilled 10-29) and gave konnectivity-server a ~7-13MB ephemeral-storage limit (pod evicted every 1-2 days), each time a full production control-plane outage. Earlier: 2026-10-29 — **Kyverno GeneratingPolicies `synchronize: false`** (`oidc-cluster-admin-crd-roles`, `oidc-tenant-secret-access`): the v1.19.1 gpol watcher restart loop (stale resourceVersion → 410) kept the background controller at ~1 core and restarting on lost leases. Earlier: 2026-10-22 — **KCP resources**: kamaji-etcd CPU request 150m→500m (mgmt; production 250m via atlas) and `controlplane-kamaji-v13`/`-external-v7` (scheduler memory limit 512Mi, OOMKilled at 256Mi during the etcd roll). Earlier the same day: **KCP stability**: kamaji-etcd `--heartbeat-interval=500 --election-timeout=5000` + hard spread (maxSkew 1, `nodeTaintsPolicy: Honor`) on mgmt and production; new `controlplane-kamaji-v12`/`-external-v6` (all three Kamaji ClusterClasses rotated) with 60s/40s/5s controller-manager + scheduler leader-election leases. Tenant controller-managers/schedulers (and production's own, hosted on mgmt) restarted ~1/h on `leaderelection lost` during kamaji-etcd stalls. Earlier: 2026-10-21 — **OpenChoreo secrets on mgmt**: dedicated ClusterSecretStore `openchoreo-vault` (`clusters/mgmt/crossplane/vault/openchoreo-secrets.yaml`, chihiro-style: Crossplane policy `openchoreo-secrets` + role `openchoreo-vault` on the `clusters/mgmt` mount), used by hestia's mgmt DataPlane. OpenChoreo's portal PushSecrets got 403 through `vault-backend`, whose hand-made `kubernetes` role `external-secrets` is read-only. Earlier the same day: **Tenant control-plane headroom** (`controlplane-kamaji-v11`/`-external-v5`, all three Kamaji ClusterClasses rotated): kube-apiserver CPU request 750m + memory limit 6144Mi, controller-manager 100m/512Mi, scheduler 20m/256Mi. The platform tenant apiserver was OOMKilled at ~4.2Gi every ~20 min on the CPU-saturated production workers. Earlier: 2026-10-04 — **hephaestus images are public**: Glance `publicize_image` allows admin-project members; the `hephaestus-ci` app-cred (and its GitHub secret) is kept. Earlier: **Glance `image_size_cap` 20 GiB** (yaook's 5 GiB default rejected the raw hephaestus-kaas images with 413). Earlier: **`hephaestus-ci` app-cred** (admin project, Glance-only access rules) for the hephaestus workflow that publishes `hephaestus-kaas-*`images for CAPO. Earlier: **CRD roles skip names over 63 chars** (one such CRD, from ESO, failed whole generation batches on production, leaving ~100 CRDs without a role). Earlier: 2026-09-30 — **Stale oidc-rbac copy removed from`capi-management`** (it bound `kube-user`to`cluster-admin`; no cluster uses the profile). Earlier: **OIDC guardrails on `platform`and`production`** (`sveltos.argus.rpcu.io/kyverno: enabled`in`clusters/mgmt/clusters/{platform,production}.yaml`— Flux-managed Clusters must carry the label in git, a hand-set label is reverted). Earlier: **Secret grants follow chihiro access groups** (oidc-rbac pushes`kube-system/oidc-access-groups`; Kyverno rewrites every per-namespace grant when it changes). Earlier: **OIDC guardrails switched by the `sveltos.argus.rpcu.io/kyverno`label** (chihiro sets it on every cluster it creates; set by hand elsewhere — #843's managed-by condition reverted). Earlier: **OIDC Secret protection (phase 1b, test only)**: oidc-cluster-admin loses cluster-wide Secret access (per-namespace grants generated by Kyverno only where no Sveltos Secret lives, revoked when one appears); Sveltos Secrets unusable from pods/exec in shared namespaces; the Flux (cluster-admin, no default SA) and External Secrets (ClusterSecretStore) confused-deputy paths closed for OIDC users. Earlier: **OIDC guardrails reworked (phase 1, staged)**:`oidc-cluster-admin`(no impersonate/escalate/bind, no admission-policy writes, per-CRD roles generated by Kyverno) replaces`cluster-admin`for OIDC groups on clusters opted in with`.../kyverno`; Kyverno `ClusterPolicy`s replaced by CEL `ValidatingPolicy`s (mostly native VAPs, OIDC-only matchConditions on Zitadel usernames `<issuer>#<id>`) covering platform namespaces incl. exec/scale/tokens, Sveltos/Kyverno/Flux-takeover add-ons, Nodes, SA escalation and privileged workloads. Earlier: **`NodeCPUHigh`no longer notifies Discord** (warning only; muted by a route + the`always`mute timing, still visible in Grafana). Earlier: **chihiro moved to hestia/OpenChoreo**: argus
+keeps only its support objects (OIDC chain, session key, Vault push,`chihiro-external`SA +`chihiro-viewer-role`); deployment, Service/LB,
 HTTPRoute, Dragonfly and form config removed. Earlier the same day: chihiro secrets pushed to Vault
-(`secrets-mgmt/chihiro`, `secrets-production/chihiro`) + `chihiro-external` SA
-for the OpenChoreo deployments; `openchoreo-control-plane` profile publishes the
+(`secrets-mgmt/chihiro`, `secrets-production/chihiro`) + `chihiro-external`SA
+for the OpenChoreo deployments;`openchoreo-control-plane` profile publishes the
 agent CA cert to platform. Earlier the same day: **OpenChoreo data-plane agents as code**: mgmt
 (`clusters/mgmt/openchoreo-data-plane.yaml`, shared agent CA; trust-manager
 now on mgmt for `rpcu-ca-trust`) and opt-in
-workload clusters (Sveltos `openchoreo-data-plane` profile; `production`
-labelled, chihiro `openchoreoDataPlane` toggle). Earlier: 2026-09-29 — **chihiro v0.8.3** ("More details" button opens the cluster page). Earlier the same day: **chihiro v0.8.0 with Sveltos add-on status**
-(`clusters/mgmt/apps/chihiro`: image bump, `CHIHIRO_SVELTOS_ENABLED=true`,
+workload clusters (Sveltos `openchoreo-data-plane`profile;`production`labelled, chihiro`openchoreoDataPlane` toggle). Earlier: 2026-09-29 — **chihiro v0.8.3** ("More details" button opens the cluster page). Earlier the same day: **chihiro v0.8.0 with Sveltos add-on status**
+(`clusters/mgmt/apps/chihiro`: image bump, `CHIHIRO*SVELTOS_ENABLED=true`,
 read RBAC on `clustersummaries`). Earlier: 2026-09-28 — **Tenant CP probes actually applied**
 (`controlplane-kamaji-v10`/`-external-v4`: component-level probes so the CAPI
 Kamaji provider stops dropping them; fixes production controller restart storms).
@@ -1788,105 +1786,83 @@ Earlier the same day: **Cheap RabbitMQ probes** via a MutatingAdmissionPolicy
 (`clusters/openstack/yaook-rabbitmq-probes.yaml`, ~2.3 cores saved fleet-wide once
 brokers restart). Earlier the same day: **Fleet-wide requests/limits pass + hypervisor
 partition.** Right-sized every repo-managed workload on openstack, mgmt and the
-Sveltos bases from 72h Mimir (fixed 6 charts whose `resources` keys were
-silently dropped; kamaji tenant apiservers via new
-`controlplane-kamaji-v8`/`-external-v2`, then `-v9`/`-external-v3` with relaxed tenant probes; cilium agent OOMs on production; vault
+Sveltos bases from 72h Mimir (fixed 6 charts whose `resources`keys were
+silently dropped; kamaji tenant apiservers via new`controlplane-kamaji-v8`/`-external-v2`, then `-v9`/`-external-v3`with relaxed tenant probes; cilium agent OOMs on production; vault
 and yaook operators no longer BestEffort). Added the nova placement reservation
 CronJob (§8 "Hypervisor partition"); OVN per-node agents deliberately untouched
 (VM eviction trap). — Prior: August 2026 — **Added a Kyverno policy-engine Sveltos add-on
-with OIDC-user guardrails.** New `infrastructure/kyverno/` component: the Helm
-chart base (HelmRepository/HelmRelease/namespace, chart v3.9.0 / app v1.19.0,
-`kyverno` ns, single-replica controllers, webhook `resourceFilters` excluding
-kube-system/flux-system/projectsveltos/kyverno) + `policies/` (own Flux
-Kustomization) holding two `ClusterPolicy` guardrails, both
-`validationFailureAction: Enforce`, **scoped to OIDC users only** by matching the
-bare Zitadel groups `kube-admin`/`kube-user` (the only identities carrying them —
-`usernameClaim: sub` + empty groupsPrefix; SAs are `system:serviceaccounts:*`,
-node/kubeadm `system:*`, so platform reconcilers via SAs are never matched):
-`protect-sveltos-resources` denies CREATE/UPDATE/DELETE on any resource labelled
-`projectsveltos.io/reason: Resources` (Sveltos stamps this on EVERY addon
-resource it deploys; the precondition checks BOTH `request.object` and
-`request.oldObject` so DELETE is covered, and a missing label resolves to null →
-false); `protect-kube-system` denies writes in the `kube-system` namespace and on
-the `kube-system` Namespace object. Delivered via
-`infrastructure/sveltos/clusterprofiles/kyverno.yaml` (Flux takeover, same
-pattern as dragonfly, `dependsOn: flux-instance`, label
+with OIDC-user guardrails.** New`infrastructure/kyverno/`component: the Helm
+chart base (HelmRepository/HelmRelease/namespace, chart v3.9.0 / app v1.19.0,`kyverno`ns, single-replica controllers, webhook`resourceFilters`excluding
+kube-system/flux-system/projectsveltos/kyverno) +`policies/`(own Flux
+Kustomization) holding two`ClusterPolicy`guardrails, both`validationFailureAction: Enforce`, **scoped to OIDC users only** by matching the
+bare Zitadel groups `kube-admin`/`kube-user`(the only identities carrying them —`usernameClaim: sub`+ empty groupsPrefix; SAs are`system:serviceaccounts:*`,
+node/kubeadm `system:\*`, so platform reconcilers via SAs are never matched):
+`protect-sveltos-resources`denies CREATE/UPDATE/DELETE on any resource labelled`projectsveltos.io/reason: Resources`(Sveltos stamps this on EVERY addon
+resource it deploys; the precondition checks BOTH`request.object`and`request.oldObject`so DELETE is covered, and a missing label resolves to null →
+false);`protect-kube-system`denies writes in the`kube-system`namespace and on
+the`kube-system`Namespace object. Delivered via`infrastructure/sveltos/clusterprofiles/kyverno.yaml`(Flux takeover, same
+pattern as dragonfly,`dependsOn: flux-instance`, label
 `sveltos.argus.rpcu.io/kyverno: enabled`, default OFF) pushing TWO Flux
-Kustomization CRs — `kyverno` then `kyverno-policies` (`dependsOn: kyverno`) so
+Kustomization CRs — `kyverno`then`kyverno-policies` (`dependsOn: kyverno`) so
 the ClusterPolicy CRs never land before their CRDs. Registered in the
 clusterprofiles `kustomization.yaml`; chihiro gained a `kyverno` boolean toggle
 (`clusters/mgmt/apps/chihiro/config.yaml`, default OFF, path
 `metadata.labels.'sveltos.argus.rpcu.io/kyverno'`) + the matching
-`sveltos.argus.rpcu.io/kyverno: {{ chihiro.kyverno }}` label in `cluster.template`.
+`sveltos.argus.rpcu.io/kyverno: {{ chihiro.kyverno }}`label in`cluster.template`.
 Chart added to the §2 version table (kyverno 3.9.0). All `kustomize build`
 targets green (`infrastructure/kyverno`, `infrastructure/kyverno/policies`,
 `infrastructure/sveltos/clusterprofiles`, `clusters/mgmt`); prettier clean. —
 Prior: **Moved Mimir off the filesystem backend onto
-Ceph S3 to stop the unbounded ingester-PVC growth.** The `storage-mimir-ingester-0`
-PVC had climbed to 47.8 GB / 91% of 50Gi (+~3 GB/day) holding 355 uncompacted
-`level:1` blocks dating back 34 days, despite a 72h retention. Verified live that
-`common.storage.backend: filesystem` is the root cause: the mimir-distributed
+Ceph S3 to stop the unbounded ingester-PVC growth.** The `storage-mimir-ingester-0`PVC had climbed to 47.8 GB / 91% of 50Gi (+~3 GB/day) holding 355 uncompacted`level:1`blocks dating back 34 days, despite a 72h retention. Verified live that`common.storage.backend: filesystem`is the root cause: the mimir-distributed
 chart runs ingester/compactor/store-gateway as separate pods each with its own
-PVC, so the ingester shipped blocks to a `/data/blocks` only it could see; the
-compactor logged `discovered users from bucket users=0`, never compacted, never
-wrote a `bucket-index.json.gz` or any `deletion-mark.json`, and never applied
+PVC, so the ingester shipped blocks to a`/data/blocks`only it could see; the
+compactor logged`discovered users from bucket users=0`, never compacted, never
+wrote a `bucket-index.json.gz`or any`deletion-mark.json`, and never applied
 retention (and the store-gateway loaded 0 blocks, so long-term queries returned
 nothing). Fix: added an `ObjectBucketClaim` `mimir-bucket`
-(`infrastructure/rook/configs/mimir-bucket.yaml`, reusing the `ceph-bucket`
-StorageClass) creating bucket `mimir` on the openstack Ceph RGW; a `mimir-s3`
+(`infrastructure/rook/configs/mimir-bucket.yaml`, reusing the `ceph-bucket`StorageClass) creating bucket`mimir`on the openstack Ceph RGW; a`mimir-s3`
 `ExternalSecret` (`infrastructure/mimir/externalsecret.yaml`, Vault
 `secrets-mgmt/mimir`) rendering the OBC creds; and switched
-`infrastructure/mimir/helmrelease.yaml` `common.storage` to `s3` (endpoint
-`s3.rpcu.vpn`, `insecure: false` + `http.insecure_skip_verify: true`,
+`infrastructure/mimir/helmrelease.yaml` `common.storage`to`s3`(endpoint`s3.rpcu.vpn`, `insecure: false`+`http.insecure_skip_verify: true`,
 `bucket_lookup_type: path`, `dualstack_enabled: false`, creds via
-`global.extraEnvFrom` → `${AWS_*}` expanded by `-config.expand-env`). Removed the
+`global.extraEnvFrom`→`${AWS\**}`expanded by`-config.expand-env`). Removed the
 filesystem dirs, shrank the ingester PVC 50Gi→10Gi (head+WAL only; needs a
 StatefulSet recreate — see §8) and sized compactor 10Gi / store-gateway 5Gi for
 S3 scratch/index-headers. Chart bumped to v6.2.0 in the docs. Manual prereq
 (`infrastructure/vault/README.md`, "Mimir S3 bucket bootstrap"): seed
-`secrets-mgmt/mimir` + attach a `mimir` Vault policy to the `external-secrets`
-role BEFORE Flux reconciles, or the pods crash on the missing `${AWS_*}` env. All
-`kustomize build` targets green (`infrastructure/{mimir,rook/configs}`,
-`clusters/{mgmt,openstack}`); `helm template` confirms `blocks_storage` inherits
-the S3 backend and `mimir-s3` is wired via `envFrom`. — Prior: **Granted the
+`secrets-mgmt/mimir`+ attach a`mimir`Vault policy to the`external-secrets`role BEFORE Flux reconciles, or the pods crash on the missing`${AWS\_\_}`env. All`kustomize build` targets green (`infrastructure/{mimir,rook/configs}`,
+`clusters/{mgmt,openstack}`); `helm template`confirms`blocks_storage`inherits
+the S3 backend and`mimir-s3`is wired via`envFrom`. — Prior: **Granted the
 kubeadm bootstrap SA read on
 KamajiControlPlane (CAPI v1.14.0 compat).** As of Cluster API v1.14.0 (PR
 kubernetes-sigs/cluster-api#13433) the kubeadm bootstrap controller resolves the
 control-plane version by reading `Cluster.spec.controlPlaneRef`; on Kamaji-backed
-clusters that `get kamajicontrolplanes` is forbidden for the SA
-`system:serviceaccount:capi-kubeadm-bootstrap-system:capi-kubeadm-bootstrap-manager` —
-upstream bootstrap RBAC only covers `kubeadmcontrolplanes` — so DataSecret
-generation fails with `failed to read control plane version: ... is forbidden`.
-Added `infrastructure/cluster-api-providers/rbac-kamaji-bootstrap.yaml`
-(ClusterRole + ClusterRoleBinding `capi-kubeadm-bootstrap-kamaji-read`, get/list/watch
+clusters that `get kamajicontrolplanes`is forbidden for the SA`system:serviceaccount:capi-kubeadm-bootstrap-system:capi-kubeadm-bootstrap-manager`—
+upstream bootstrap RBAC only covers`kubeadmcontrolplanes`— so DataSecret
+generation fails with`failed to read control plane version: ... is forbidden`.
+Added `infrastructure/cluster-api-providers/rbac-kamaji-bootstrap.yaml`(ClusterRole + ClusterRoleBinding`capi-kubeadm-bootstrap-kamaji-read`, get/list/watch
 on `kamajicontrolplanes`) and wired it into that dir's `kustomization.yaml`.
-`kustomize build infrastructure/cluster-api-providers` green. — Prior:
+`kustomize build infrastructure/cluster-api-providers`green. — Prior:
 **Fixed the kamaji-apiserver-proxy
-CiliumLocalRedirectPolicy on Cilium ≥1.20.** The LRP used `addressMatcher` on the
-`kubernetes.default` ClusterIP (`10.107.0.1:443`); on 1.20 Cilium hard-refuses an
+CiliumLocalRedirectPolicy on Cilium ≥1.20.** The LRP used`addressMatcher`on the`kubernetes.default` ClusterIP (`10.107.0.1:443`); on 1.20 Cilium hard-refuses an
 `addressMatcher` LRP whose IP is owned by an existing Service
 (`level=error msg="LocalRedirectPolicy matches an address owned by an existing
 service => refusing to override" serviceName=default/kubernetes`, confirmed live
-on `test`). The CR is accepted (`cilium-dbg lrp list` shows the mapping) but the
-eBPF LB map is never rewritten — `cilium-dbg service list` keeps `10.107.0.1:443`
-as plain `ClusterIP` (0 backends), never `LocalRedirect`, so in-cluster apiserver
+on `test`). The CR is accepted (`cilium-dbg lrp list`shows the mapping) but the
+eBPF LB map is never rewritten —`cilium-dbg service list`keeps`10.107.0.1:443`as plain`ClusterIP`(0 backends), never`LocalRedirect`, so in-cluster apiserver
 traffic black-holes; restarting the agent can't fix it (refusal re-emitted every
-boot — this is what put the out-of-cluster `dike` controller into an infinite
-cilium-agent restart loop on `test`). Switched
-`infrastructure/sveltos/clusterprofiles/kamaji-apiserver-proxy.yaml` to
-`serviceMatcher` (serviceName `kubernetes`, ns `default`) — the supported way to
+boot — this is what put the out-of-cluster `dike`controller into an infinite
+cilium-agent restart loop on`test`). Switched
+`infrastructure/sveltos/clusterprofiles/kamaji-apiserver-proxy.yaml`to`serviceMatcher`(serviceName`kubernetes`, ns `default`) — the supported way to
 redirect a Service-owned frontend. serviceMatcher forces two namespace moves
 (both verified live): the LRP must be in the target Service's namespace, and the
 backend pods must be in the LRP's namespace. So the WHOLE proxy stack (LRP +
 Caddy DaemonSet + Caddyfile ConfigMap + the two synced TLS/CA Secrets in
 `kamaji-apiserver-proxy-certs.yaml`) moved from the dedicated
-`kamaji-apiserver-proxy` namespace into `default`; the `namespace.yaml` for that
-ns was dropped. Verified end-to-end on `test`: a serviceMatcher LRP in `default`
-with a node-local backend flips service `#45` to
-`LocalRedirect 1 => <node-local>:6443 (active)` in both `cilium-dbg service list`
-and `bpf lb list` on both nodes. Also dropped the service-CIDR arithmetic (no
-longer needed — serviceMatcher resolves the ClusterIP by name). `kustomize build
-infrastructure/sveltos/clusterprofiles` green; prettier clean. NOTE: `dike` is
+`kamaji-apiserver-proxy`namespace into`default`; the `namespace.yaml`for that
+ns was dropped. Verified end-to-end on`test`: a serviceMatcher LRP in `default`with a node-local backend flips service`#45`to`LocalRedirect 1 => <node-local>:6443 (active)`in both`cilium-dbg service list`and`bpf lb list`on both nodes. Also dropped the service-CIDR arithmetic (no
+longer needed — serviceMatcher resolves the ClusterIP by name).`kustomize build
+infrastructure/sveltos/clusterprofiles`green; prettier clean. NOTE:`dike` is
 running out-of-cluster at mgmt (`dike-system`), not deployed by argus (§1 records
 it as removed); it was scaled to 0 during debugging to stop the restart loop.
 — Prior: **Moved cert-manager ServiceMonitor ownership to
@@ -1894,90 +1870,63 @@ the monitoring add-on and broke the monitoring↔cert-manager CRD deadlock.**
 A cluster opting into BOTH add-ons (`lab`) wedged cert-manager's HelmRelease on
 `no matches for kind "ServiceMonitor"`: the cert-manager Sveltos profile
 re-enabled the chart SM when `sveltos.argus.rpcu.io/monitoring: enabled`, but the
-SM CRD ships only with kube-prometheus-stack (the `monitoring` add-on), and the
-`monitoring` ClusterProfile `dependsOn: cert-manager` → the add-on that provides
+SM CRD ships only with kube-prometheus-stack (the `monitoring`add-on), and the`monitoring`ClusterProfile`dependsOn: cert-manager`→ the add-on that provides
 the CRD waited on the add-on that needed it (permanent cycle). Fix: (1) added a
-**standalone** `infrastructure/monitoring/cert-manager-servicemonitor.yaml` (ns
-`monitoring`, label `release: kube-prometheus-stack`, `namespaceSelector:
+**standalone**`infrastructure/monitoring/cert-manager-servicemonitor.yaml`(ns`monitoring`, label `release: kube-prometheus-stack`, `namespaceSelector:
 [cert-manager]`, faithful repro of the chart SM against v1.21.1) wired into
-`infrastructure/monitoring/kustomization.yaml` — the component that ships the CRD
-now ships the SM, so it can never race itself; (2) set the cert-manager base
-`prometheus.servicemonitor.enabled: false` **unconditionally** and REMOVED the SM
-re-enable patches from `clusters/mgmt/cert-manager.yaml` +
-`clusters/openstack/cert-manager.yaml` and the templated gate from the
-`cert-manager-install` ConfigMap in
-`infrastructure/sveltos/clusterprofiles/cert-manager.yaml` (ConfigMap no longer
-`projectsveltos.io/template`); (3) removed `cert-manager` from the `monitoring`
-Sveltos profile `dependsOn` (`infrastructure/sveltos/clusterprofiles/monitoring.yaml`)
-— the `root-mgmt` CA templateResourceRef reads a static mgmt Secret and
-kube-prometheus-stack installs its CRDs via `install/upgrade.crds: CreateReplace`
-with no cert-manager webhook dependency, so the edge was never needed. `test`
-(monitoring off) unaffected; `lab`/`production` (both add-ons) converge. All
-`kustomize build` targets green (`infrastructure/{monitoring,cert-manager}`,
+`infrastructure/monitoring/kustomization.yaml`— the component that ships the CRD
+now ships the SM, so it can never race itself; (2) set the cert-manager base`prometheus.servicemonitor.enabled: false`**unconditionally** and REMOVED the SM
+re-enable patches from`clusters/mgmt/cert-manager.yaml`+`clusters/openstack/cert-manager.yaml`and the templated gate from the`cert-manager-install`ConfigMap in`infrastructure/sveltos/clusterprofiles/cert-manager.yaml`(ConfigMap no longer`projectsveltos.io/template`); (3) removed `cert-manager`from the`monitoring`Sveltos profile`dependsOn` (`infrastructure/sveltos/clusterprofiles/monitoring.yaml`)
+— the `root-mgmt`CA templateResourceRef reads a static mgmt Secret and
+kube-prometheus-stack installs its CRDs via`install/upgrade.crds: CreateReplace`with no cert-manager webhook dependency, so the edge was never needed.`test`(monitoring off) unaffected;`lab`/`production`(both add-ons) converge. All`kustomize build` targets green (`infrastructure/{monitoring,cert-manager}`,
 `clusters/{mgmt,openstack}`, `infrastructure/sveltos/clusterprofiles`).
-— Prior: **Removed the `dike` Sveltos add-on**
-(deleted `infrastructure/sveltos/clusterprofiles/dike.yaml` and its entry in that
-dir's `kustomization.yaml`; also dropped the corresponding §1 add-on entry and
-the Renovate plain-`image:` note for `zot.rpcu.io/public/dike`). The companion
+— Prior: **Removed the `dike`Sveltos add-on**
+(deleted`infrastructure/sveltos/clusterprofiles/dike.yaml`and its entry in that
+dir's`kustomization.yaml`; also dropped the corresponding §1 add-on entry and
+the Renovate plain-`image:`note for`zot.rpcu.io/public/dike`). The companion
 controller for the kamaji-apiserver-proxy didn't work, so it's gone.
 — Prior: **Fixed three
 dead top-level keys in `infrastructure/kamaji/values.yaml`** (`etcd:`,
 `datastore:`, `gatewayAPI:`).
 None of them are kamaji chart keys — verified against the chart embedded in the
-live Helm release secret, `clastix/kamaji@master` + `clastix/kamaji-etcd@master`
-on GitHub, and a `.Values.*` template grep (0 references each). They rendered
+live Helm release secret, `clastix/kamaji@master`+`clastix/kamaji-etcd@master`on GitHub, and a`.Values.\*`template grep (0 references each). They rendered
 nothing: the etcd PVC StorageClass was never applied (works only because Cinder
 is the cluster default) and the DataStore existed purely on chart defaults.
-Moved `deploy` + `datastore.{enabled,name}` under `kamaji-etcd:` (their real
-home) and dropped `gatewayAPI`; `helm template` output is **byte-identical**
+Moved`deploy`+`datastore.{enabled,name}`under`kamaji-etcd:`(their real
+home) and dropped`gatewayAPI`; `helm template`output is **byte-identical**
 before/after for both the mgmt base and the atlas production overlay, so this is
-a no-op refactor. Left `kamaji-etcd.persistentVolumeClaim.storageClassName`
-unset on purpose (immutable `volumeClaimTemplates` — see §1/§8). Also added
-`install`/`upgrade` `remediation.retries: 3` + `timeout: 10m` to
-`infrastructure/kamaji/helmrelease.yaml`: a failed install previously stalled
-forever needing a manual `flux reconcile --force` (hit on production 2026-08-09
-via the `DataStore/default` finalizer deadlock, both now documented in §8
-"Kamaji"). — Prior: **Split the ClusterClasses out of the
-`cluster-api-templates` Flux Kustomization** into a new
-`cluster-api-clusterclasses` one (`infrastructure/cluster-api-clusterclasses/` +
-the second Kustomization object in `clusters/mgmt/cluster-api-templates.yaml`,
-`dependsOn: cluster-api-templates`; the Sveltos `capi-management` bundle mirrors
-the split). The old single Kustomization had no intra-set apply ordering, so a
-`-vN` templateRef rotation let the ClusterClass reconcile against a not-yet-present
+a no-op refactor. Left`kamaji-etcd.persistentVolumeClaim.storageClassName`unset on purpose (immutable`volumeClaimTemplates`— see §1/§8). Also added`install`/`upgrade` `remediation.retries: 3`+`timeout: 10m`to`infrastructure/kamaji/helmrelease.yaml`: a failed install previously stalled
+forever needing a manual `flux reconcile --force`(hit on production 2026-08-09
+via the`DataStore/default`finalizer deadlock, both now documented in §8
+"Kamaji"). — Prior: **Split the ClusterClasses out of the`cluster-api-templates`Flux Kustomization** into a new`cluster-api-clusterclasses` one (`infrastructure/cluster-api-clusterclasses/`+
+the second Kustomization object in`clusters/mgmt/cluster-api-templates.yaml`,
+`dependsOn: cluster-api-templates`; the Sveltos `capi-management`bundle mirrors
+the split). The old single Kustomization had no intra-set apply ordering, so a`-vN`templateRef rotation let the ClusterClass reconcile against a not-yet-present
 template → topology/templateRef error that marked the WHOLE Kustomization NotReady
-and dragged the valid templates down, retrying forever. Now `cluster-api-templates`
-holds ONLY the versioned templates and runs `wait: true` (statusless CRs → Ready
-immediately); `cluster-api-clusterclasses` adopts them (`wait` omitted to avoid the
-topology-controller wedge); `clusters` now `dependsOn: cluster-api-clusterclasses`.
-Prune-safe handoff: `cluster-api-templates` was set `prune: false` for ONE commit
+and dragged the valid templates down, retrying forever. Now`cluster-api-templates`holds ONLY the versioned templates and runs`wait: true`(statusless CRs → Ready
+immediately);`cluster-api-clusterclasses` adopts them (`wait`omitted to avoid the
+topology-controller wedge);`clusters`now`dependsOn: cluster-api-clusterclasses`.
+Prune-safe handoff: `cluster-api-templates`was set`prune: false`for ONE commit
 (so dropping the ClusterClasses from its inventory did NOT delete them; the
 new Kustomization adopted them in place via server-side apply, owner-label change
-only) and is now restored to `prune: true`. Backstop: the CAPI `validation.clusterclass.cluster.x-k8s.io` webhook
-hard-refuses deletion of any in-use ClusterClass (verified live —
-`openstack-default`/`openstack-kamaji` can't be pruned while `mgmt`/`production`
-reference them). Prior substantive change: Wired the **capi-janitor** into the
-Sveltos `capi-management` bundle so a workload cluster promoted to a management
-cluster (label `sveltos.argus.rpcu.io/capi-management: enabled`) gets the janitor
+only) and is now restored to`prune: true`. Backstop: the CAPI `validation.clusterclass.cluster.x-k8s.io`webhook
+hard-refuses deletion of any in-use ClusterClass (verified live —`openstack-default`/`openstack-kamaji`can't be pruned while`mgmt`/`production`reference them). Prior substantive change: Wired the **capi-janitor** into the
+Sveltos`capi-management`bundle so a workload cluster promoted to a management
+cluster (label`sveltos.argus.rpcu.io/capi-management: enabled`) gets the janitor
 too. Added a `capi-janitor.yaml` Flux Kustomization
 (`path: ./infrastructure/capi-janitor`, `dependsOn: cluster-api-providers`,
-`wait: true`) to the `capi-management-flux-kustomizations` ConfigMap in
-`infrastructure/sveltos/clusterprofiles/capi-management.yaml`, mirroring
-`clusters/mgmt/capi-janitor.yaml`. Without it, deleting an `OpenStackCluster` on
+`wait: true`) to the `capi-management-flux-kustomizations`ConfigMap in`infrastructure/sveltos/clusterprofiles/capi-management.yaml`, mirroring
+`clusters/mgmt/capi-janitor.yaml`. Without it, deleting an `OpenStackCluster`on
 the promoted mgmt cluster would hit the OCCM-LB-holds-network teardown deadlock.
 The base is self-contained (namespace/SA/RBAC/CA-bundle/Deployment) so a plain
-Flux takeover suffices (same pattern as `capo-identity`/`cluster-api-templates`).
+Flux takeover suffices (same pattern as`capo-identity`/`cluster-api-templates`).
 Prior substantive change: Added the **capi-janitor-openstack** operator on
-mgmt (`infrastructure/capi-janitor/` plain manifests: namespace
-`capi-janitor-system`, SA, ClusterRole/Binding, single-replica Recreate
-Deployment pulling `zot.rpcu.io/public/capi-janitor-openstack-go:latest` built by
-`../capo-janitor`; wired via `clusters/mgmt/capi-janitor.yaml` Flux Kustomization
-`dependsOn: cluster-api-providers`, registered in `clusters/mgmt/kustomization.yaml`).
-It watches CAPO `OpenStackCluster` CRs, adds the `janitor.capi.stackhpc.com`
-finalizer, and on deletion purges OCCM/Cinder-CSI leftovers (FIPs, Octavia LBs,
+mgmt (`infrastructure/capi-janitor/`plain manifests: namespace`capi-janitor-system`, SA, ClusterRole/Binding, single-replica Recreate
+Deployment pulling `zot.rpcu.io/public/capi-janitor-openstack-go:latest`built by`../capo-janitor`; wired via `clusters/mgmt/capi-janitor.yaml`Flux Kustomization`dependsOn: cluster-api-providers`, registered in `clusters/mgmt/kustomization.yaml`).
+It watches CAPO `OpenStackCluster`CRs, adds the`janitor.capi.stackhpc.com`finalizer, and on deletion purges OCCM/Cinder-CSI leftovers (FIPs, Octavia LBs,
 SGs, Cinder volumes+snapshots, appcred) before CAPO tears down the network. The
-cluster name it matches tagged resources against comes from the CAPI-managed
-`cluster.x-k8s.io/cluster-name` label the topology controller already puts on the
-generated OpenStackCluster (verified live on `mgmt`/`production`) — no
+cluster name it matches tagged resources against comes from the CAPI-managed`cluster.x-k8s.io/cluster-name`label the topology controller already puts on the
+generated OpenStackCluster (verified live on`mgmt`/`production`) — no
 ClusterClass/CR change was needed. Prior substantive change: Added a **dragonfly**
 Sveltos add-on
 (`infrastructure/sveltos/clusterprofiles/dragonfly.yaml`, registered in that
@@ -1991,20 +1940,17 @@ boolean, default OFF, injects the label) and pre-enabled it on the production
 Cluster CR (`clusters/mgmt/clusters/production.yaml`). Prior substantive change:
 Made Sveltos add-on ServiceMonitors
 **monitoring-gated** so they only deploy where the Prometheus Operator CRDs
-exist: split the flux SM out of `infrastructure/fluxcd/operator` into
-`infrastructure/fluxcd/monitoring` (mgmt/openstack `flux-operator.yaml` add a
-`flux-metrics` Kustomization `dependsOn: monitoring`; the `monitoring` Sveltos
+exist: split the flux SM out of `infrastructure/fluxcd/operator`into`infrastructure/fluxcd/monitoring`(mgmt/openstack`flux-operator.yaml`add a`flux-metrics`Kustomization`dependsOn: monitoring`; the `monitoring`Sveltos
 profile pushes it to opt-in workload clusters), and defaulted the cert-manager
-base `prometheus.servicemonitor.enabled: false`, re-enabled via HelmRelease
-`values` patches on mgmt/openstack + a templated `cert-manager-install` ConfigMap
-gated on the `sveltos.argus.rpcu.io/monitoring` Cluster label (see §8
+base`prometheus.servicemonitor.enabled: false`, re-enabled via HelmRelease
+`values`patches on mgmt/openstack + a templated`cert-manager-install`ConfigMap
+gated on the`sveltos.argus.rpcu.io/monitoring`Cluster label (see §8
 "monitoring-gated ServiceMonitors"). Prior substantive change: cert-manager
 expiry alerts switched to percentage-of-lifetime thresholds (<10% critical, <20%
-warning) via `certmanager_certificate_not_before_timestamp_seconds`
+warning) via`certmanager_certificate_not_before_timestamp_seconds`
 (`rules-certmanager.yaml`, `cert-manager-dashboard.yaml`). Prior notable work:
-`rules-node.yaml` `for` 10m→1h on `NodeCPUHigh`/`NodeMemoryHigh`; cert-manager
-metrics enablement; the Grafana-`$cluster` alert bug fix + Crossplane
-`DeploymentRuntimeConfig` `v1beta1` fix; mgmt workload resource sizing; KSM
+`rules-node.yaml` `for`10m→1h on`NodeCPUHigh`/`NodeMemoryHigh`; cert-manager
+metrics enablement; the Grafana-`$cluster`alert bug fix + Crossplane`DeploymentRuntimeConfig` `v1beta1` fix; mgmt workload resource sizing; KSM
 customResourceState for Flux CRDs; FluxCD dashboard/monitoring; fleet-wide yaook
 DB BestEffort fix; openstack-exporter + dashboard rewrites; ECDSA-P256 control
 planes; Grafana Operator/DaaS migration. See git history for full detail.

@@ -6,7 +6,8 @@ spec:
   forProvider:
     adminStateUp: true
     shared: true
-    mtu: 1342
+    # Network MTU = ml2.path_mtu 1342 - 58 (geneve); neutron refuses more.
+    mtu: 1284
     name: default
 ---
 apiVersion: networking.openstack.m.crossplane.io/v1alpha1

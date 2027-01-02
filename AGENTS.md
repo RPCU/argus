@@ -1385,11 +1385,15 @@ gateway-chassis priorities (northd logs "Bad configuration: distributed gateway
 port configured … on L3 gateway router"). Removed; all 5 routers are now normal
 HA chassisredirect ports. Layout: lucy = mgmt, platform; makise = production,
 ext; quinn = test. Neutron never rebalances (`leastloaded` only at creation) and
-each OVN eviction job pushes the evicted node to the lowest priority, so after
-per-node refreshes re-check with `ovn-sbctl find Port_Binding
-type=chassisredirect` (SB leader) and fix with one transaction per router on the
-NB leader: `ovn-nbctl lrp-set-gateway-chassis lrp-<id> <node> 3 -- … 2 -- … 1`
-(switch-over loses ≤0.4s).
+each OVN eviction job or per-node refresh pushes the node to the lowest
+priority (after the 2027-01-02 refresh all 5 sat on quinn). Since then CronJob
+`yaook/ovn-gateway-placement` (`infrastructure/yaook/ovn-gateway-placement.yaml`)
+puts them back every 10 min: it resets the Gateway_Chassis priorities per router
+(by Neutron name, one NB transaction, ≤0.4s switch-over) to its `LAYOUT`, and
+does nothing while any NeutronOVNAgent/NovaComputeNode is not Updated/Enabled or
+when a router's nodes don't match the layout. Change the layout there (and
+here); run now: `kubectl create job -n yaook --from=cronjob/ovn-gateway-placement
+ovn-gw-now`. Check: `ovn-sbctl find Port_Binding type=chassisredirect` (SB).
 
 **In-place per-node refresh WITHOUT evicting VMs** (used for the 3.10.0 images
 on 2026-12-20; ~2.5-3.5 min VM network loss per node, VMs never restarted).

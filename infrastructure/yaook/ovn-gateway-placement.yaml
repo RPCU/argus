@@ -1,0 +1,160 @@
+# Keeps each Neutron router's external gateway on its intended hypervisor
+# (AGENTS.md, "OVN router gateways").
+#
+# WHY
+# ---
+# Neutron only picks gateway nodes when a router is created (`leastloaded`) and
+# never rebalances. Every per-node refresh or eviction makes yaook push the node
+# to the LOWEST gateway priority, so after a round of refreshes the gateways
+# pile up on one node (after the 2027-01-02 refresh all 5 sat on quinn). Fixing
+# it by hand meant resetting the NB Gateway_Chassis priorities.
+#
+# WHAT
+# ----
+# Every 10 minutes this job reads the Gateway_Chassis priorities of each router
+# listed in LAYOUT (matched by its Neutron name, so a re-created router is still
+# handled) and, only if they differ, sets them in one NB transaction. OVN moves
+# the gateway to the highest-priority node that is alive (BFD), so a node that
+# is down is skipped by OVN itself.
+#
+# SAFETY
+# ------
+# - Does nothing while any NeutronOVNAgent or NovaComputeNode is not
+#   Updated/Enabled (a refresh, eviction or l2-lock stand-off in progress), so
+#   it never moves a gateway back onto a node yaook is draining.
+# - Skips a router whose node names don't match LAYOUT (e.g. a node added or
+#   renamed) instead of guessing.
+# - Only writes to the NB leader; idempotent, steady state is a no-op.
+#
+# To change the layout: edit LAYOUT below (router name, then nodes from highest
+# to lowest priority). Run now:
+#   kubectl create job -n yaook --from=cronjob/ovn-gateway-placement ovn-gw-now
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ovn-gateway-placement
+  namespace: yaook
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ovn-gateway-placement
+  namespace: yaook
+rules:
+  # Find the NB ovsdb pods.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  # Run ovn-nbctl inside them.
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  # Maintenance guard.
+  - apiGroups: ["network.yaook.cloud"]
+    resources: ["neutronovnagents"]
+    verbs: ["get", "list"]
+  - apiGroups: ["compute.yaook.cloud"]
+    resources: ["novacomputenodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ovn-gateway-placement
+  namespace: yaook
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ovn-gateway-placement
+subjects:
+  - kind: ServiceAccount
+    name: ovn-gateway-placement
+    namespace: yaook
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ovn-gateway-placement
+  namespace: yaook
+  labels:
+    app: ovn-gateway-placement
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: ovn-gateway-placement
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: ovn-gateway-placement
+          containers:
+            # Same image as nova-compute-ssh-fix: kubectl + a POSIX shell.
+            - name: placement
+              image: docker.io/alpine/k8s:1.38.0
+              imagePullPolicy: IfNotPresent
+              env:
+                # <neutron router name> <node prio 3> <node prio 2> <node prio 1>
+                # lucy = mgmt, platform; makise = production, ext; quinn = test.
+                - name: LAYOUT
+                  value: |
+                    k8s-clusterapi-cluster-mgmt-mgmt lucy makise quinn
+                    k8s-clusterapi-cluster-mgmt-platform lucy quinn makise
+                    k8s-clusterapi-cluster-mgmt-production makise lucy quinn
+                    ext makise quinn lucy
+                    k8s-clusterapi-cluster-mgmt-test quinn makise lucy
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  ns=yaook
+                  busy=$( { kubectl get neutronovnagents -n $ns -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase} {.metadata.deletionTimestamp}{"\n"}{end}'; \
+                            kubectl get novacomputenodes -n $ns -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase} {.spec.state}{"\n"}{end}'; } \
+                          | awk '!($2=="Updated" && ($3=="" || $3=="Enabled"))')
+                  if [ -n "$busy" ]; then
+                    echo "maintenance in progress, skipping:"; echo "$busy"; exit 0
+                  fi
+
+                  nbctl() { kubectl exec -n $ns "$leader" -c ovsdb -- sh -c \
+                    'exec ovn-nbctl --db=unix:$(ls /run/ovn/*nb*.sock /var/run/ovn/*nb*.sock 2>/dev/null | head -1) "$@"' nbctl "$@"; }
+                  leader=""
+                  for p in $(kubectl get pods -n $ns \
+                      -l 'state.yaook.cloud/parent-name=neutron-ovn-neutron-northbound,state.yaook.cloud/component=ovsdb' \
+                      -o jsonpath='{.items[*].metadata.name}'); do
+                    leader=$p
+                    # ovn-nbctl is leader-only by default: followers refuse.
+                    if nbctl --timeout=10 show >/dev/null 2>&1; then break; fi
+                    leader=""
+                  done
+                  [ -n "$leader" ] || { echo "no NB leader found" >&2; exit 1; }
+                  echo "NB leader: $leader"
+
+                  echo "$LAYOUT" | while read -r router n3 n2 n1; do
+                    [ -n "$router" ] || continue
+                    r=$(nbctl --bare --columns=_uuid find Logical_Router "external_ids:\"neutron:router_name\"=\"$router\"" | head -1)
+                    [ -n "$r" ] || { echo "$router: not found, skipped"; continue; }
+                    for lrp in $(nbctl --bare --columns=ports list Logical_Router "$r"); do
+                      gcs=$(nbctl --bare --columns=gateway_chassis list Logical_Router_Port "$lrp")
+                      [ -n "$gcs" ] || continue
+                      name=$(nbctl --bare --columns=name list Logical_Router_Port "$lrp")
+                      have=$(for g in $gcs; do nbctl --bare --columns=chassis_name,priority list Gateway_Chassis "$g" | paste -sd' '; done | sort | paste -sd' ')
+                      want=$(printf '%s 1\n%s 2\n%s 3\n' "$n1" "$n2" "$n3" | sort | paste -sd' ')
+                      if [ "$have" = "$want" ]; then echo "$router: ok ($n3 first)"; continue; fi
+                      nodes_have=$(echo "$have" | tr ' ' '\n' | awk 'NR%2' | sort | paste -sd' ')
+                      nodes_want=$(printf '%s\n' "$n1" "$n2" "$n3" | sort | paste -sd' ')
+                      if [ "$nodes_have" != "$nodes_want" ]; then
+                        echo "$router: nodes [$nodes_have] differ from layout [$nodes_want], skipped" >&2; continue
+                      fi
+                      nbctl lrp-set-gateway-chassis "$name" "$n3" 3 -- \
+                            lrp-set-gateway-chassis "$name" "$n2" 2 -- \
+                            lrp-set-gateway-chassis "$name" "$n1" 1
+                      echo "$router: fixed [$have] -> $n3 first"
+                    done
+                  done

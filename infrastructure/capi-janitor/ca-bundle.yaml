@@ -10,7 +10,7 @@
 #
 # This is a self-signed public CA cert (no secret material) so a plain ConfigMap
 # is fine. It is NOT distributed to mgmt by trust-manager (that runs on the
-# openstack cluster), hence the inline copy here; refresh it if `root-rpcu` is
+# openstack cluster), hence the inline copy here; refresh it if `rpcu-vpn-ca` is
 # ever rotated.
 apiVersion: v1
 kind: ConfigMap

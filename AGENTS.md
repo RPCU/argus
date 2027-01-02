@@ -1129,10 +1129,8 @@ Replacements, keys generated in-cluster (`rotationPolicy: Never`), never copied:
   The only RPCU CA trusted outside openstack: mgmt `rpcu-ca-public` (public certs
   only) → Sveltos `rpcu-bundle` → `rpcu-ca-trust` on every cluster, capi-janitor's
   inline bundle, nixbook `assets/certs/rpcu-ca.crt` (+ Zen/Firefox/Chrome
-  policies). **TRANSITION:** its Certificate is issued BY the old `root-rpcu`
-  (countersigned, same key), so the gateway chain also verifies for devices that
-  only trust the old root; set `issuerRef` back to `selfsigned` when no device
-  needs the old root (then any such device breaks).
+  policies). Self-signed (it was countersigned by the old root during the
+  switch).
 - `rpcu-yaook-ca` (openstack, ns yaook): Issuer `yaook-internal` (`ca-cert.yaml`)
   signs the 58 internal OpenStack certificates with it since 2027-01-02. Trusted
   by every yaook service (`infrastructure/yaook/ca-trust-patch.yaml`,
@@ -1142,18 +1140,11 @@ Replacements, keys generated in-cluster (`rotationPolicy: Never`), never copied:
   yaook): an Issuer change does not reissue by itself.
 
 Done 2027-01-02: hypervisors refreshed in place, `yaook-internal` switched and
-renewed, old root removed from `rpcu-bundle` and its hand copy in ns yaook
-deleted. Nothing trusts `root-rpcu` any more except devices that haven't been
-rebuilt.
-
-**Still left:** once no device needs the old root (every nixbook rebuilt, any
-hand-added `root-rpcu` removed), set `rpcu-vpn-ca`'s `issuerRef` back to
-ClusterIssuer `selfsigned` (`cmctl renew -n cert-manager rpcu-vpn-ca`, same key),
-then delete the `root-rpcu` ClusterIssuer, Certificate and Secret (ns
-cert-manager, `clusters/openstack/cert-manager-issuer/internal-issuer.yaml`).
-Until then its only use is countersigning `rpcu-vpn-ca`. The hypervisor pods'
-frozen CA bundles still list the old root until their next recreation
-(harmless: nothing is signed by it).
+renewed, old root removed from `rpcu-bundle`, `rpcu-vpn-ca` self-signed again
+(then the gateway wildcard renewed), and the `root-rpcu` ClusterIssuer,
+Certificate and Secrets deleted. Only the hypervisor pods' frozen CA bundles
+still list the old root until their next recreation (harmless: nothing is signed
+by it, and its key is gone).
 
 **Commit policy: DO NOT commit unless explicitly asked** (preview, diff, list
 files, draft message). **File safety:** don't touch `.git/config`, lock files,

@@ -11,7 +11,7 @@
 # DataPlane CR trusts that one CA, so renewals are transparent.
 #
 # Server trust: the cluster-gateway cert chains pki-int.mgmt.rpcu.lan → root-mgmt,
-# so the agent trusts the rpcu-ca-trust ConfigMap (root-mgmt + root-rpcu), which
+# so the agent trusts the rpcu-ca-trust ConfigMap (root-mgmt + rpcu-vpn-ca), which
 # trust-manager distributes (mgmt: clusters/mgmt/trust-manager.yaml; workload
 # clusters: the Sveltos trust-manager profile).
 #

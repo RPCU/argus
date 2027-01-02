@@ -1,7 +1,7 @@
 # Same content as the workload-cluster Bundle (Sveltos trust-manager profile),
 # but sourced straight from the CA Secrets that live on mgmt in the trust
 # namespace (cert-manager): root-mgmt (*.rpcu.lan, Vault PKI chain) and
-# root-rpcu (*.rpcu.vpn). Only the public ca.crt key is read.
+# rpcu-vpn-ca (*.rpcu.vpn). Only the public ca.crt key is read.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:

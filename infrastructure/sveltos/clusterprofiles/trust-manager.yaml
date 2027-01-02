@@ -1,6 +1,6 @@
 # trust-manager for OPT-IN workload clusters — installs the trust-manager
 # controller (cert-manager sub-project, trust.cert-manager.io/v1alpha1 Bundle CRD)
-# and pushes a Bundle CR that distributes the root-rpcu CA (*.rpcu.vpn) and
+# and pushes a Bundle CR that distributes the rpcu-vpn-ca CA (*.rpcu.vpn) and
 # root-mgmt CA (*.rpcu.lan / Vault PKI chain) to every namespace as a ConfigMap
 # named "rpcu-ca-trust".
 #
@@ -70,7 +70,7 @@ data:
       wait: true
       timeout: 5m
 ---
-# Bundle CR: distributes the root-rpcu CA (*.rpcu.vpn) and root-mgmt CA
+# Bundle CR: distributes the rpcu-vpn-ca CA (*.rpcu.vpn) and root-mgmt CA
 # (*.rpcu.lan / Vault PKI chain) to ALL namespaces as a ConfigMap named
 # "rpcu-ca-trust" with key "ca.crt".
 #

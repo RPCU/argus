@@ -22,7 +22,7 @@ spec:
   patches:
     # The shared base (infrastructure/kgateway/gateway.yaml) is written for the
     # baremetal openstack cluster, where Cilium owns LoadBalancer IPs, the CA
-    # issuer is root-rpcu, and the public domain is *.rpcu.vpn. On mgmt all
+    # issuer is rpcu-vpn, and the public domain is *.rpcu.vpn. On mgmt all
     # three differ:
     #
     #   * LoadBalancer services are provisioned by the OpenStack Cloud Controller
@@ -32,7 +32,7 @@ spec:
     #     drop it and let Octavia auto-assign the floating IP.
     #   * mgmt is served under *.mgmt.rpcu.lan rather than *.rpcu.vpn, signed by
     #     the mgmt-local root-mgmt CA (clusters/mgmt/cert-manager-issuer) rather
-    #     than root-rpcu. The leaf cert/secret is rpcu-lan-wildcard-tls.
+    #     than rpcu-vpn-ca. The leaf cert/secret is rpcu-lan-wildcard-tls.
     #
     # Remove the Cilium LBIPAM annotation from the GatewayParameters service.
     # A strategic-merge of `extraAnnotations: {}` does NOT clear existing map

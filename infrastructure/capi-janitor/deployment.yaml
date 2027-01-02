@@ -56,7 +56,7 @@ spec:
             # Retry delay (seconds) after a failed cleanup attempt.
             - name: CAPI_JANITOR_RETRY_DEFAULT_DELAY
               value: "60"
-            # Trust the RPCU root CA (`root-rpcu`) that signs the Keystone gateway
+            # Trust the RPCU CA (`rpcu-vpn-ca`) that signs the Keystone gateway
             # cert at https://keystone.rpcu.vpn. Go's crypto/x509 honours
             # SSL_CERT_FILE for the system cert pool, which the janitor seeds from
             # (x509.SystemCertPool()) — so pointing it at the mounted bundle makes
